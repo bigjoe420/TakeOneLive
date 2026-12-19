@@ -64,7 +64,8 @@ function onGameState(state) {
   els.stop.disabled = !running;
   if (state === 'done') {
     const b = game.scoreboard();
-    setStatus(`Song complete. ${b.hits} hits, ${b.misses} misses, best streak ${b.bestStreak}. Press Start to run it again.`, 'ok');
+    const stars = game.lastResult ? '★'.repeat(game.lastResult.stars) || 'no stars' : '';
+    setStatus(`Song complete. ${b.hits} hits, ${b.misses} misses, best streak ${b.bestStreak}. ${stars}. Press Start to run it again.`, 'ok');
     renderBest();
   }
 }

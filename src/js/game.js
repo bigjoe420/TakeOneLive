@@ -82,16 +82,21 @@ export class Game {
       ? Math.round((this.hits / (this.hits + this.misses)) * 100) : 0;
     const avgTiming = this.timingErrors.length
       ? Math.round(this.timingErrors.reduce((a, b) => a + b, 0) / this.timingErrors.length) : 0;
+    const stars = accuracy >= 95 ? 3 : accuracy >= 80 ? 2 : accuracy >= 60 ? 1 : 0;
     const result = {
       songId: this.song.id,
       score: this.score,
       bestStreak: this.bestStreak,
       accuracy,
+      stars,
       avgTimingMs: avgTiming,
       tempo: this.tempo,
     };
     this._saveBest(result);
-    if (accuracy >= 90) this._saveUnlock(this.song.id, this.tempo);
+    // Rhythm-game convention: finishing the song unlocks the next speed
+    // tier; accuracy earns the star rating (see docs/ARCHITECTURE.md).
+    this._saveUnlock(this.song.id, this.tempo);
+    this.lastResult = result;
     this.onState?.('done');
     return result;
   }

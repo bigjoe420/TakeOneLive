@@ -58,19 +58,27 @@ scrape may produce one garbage detection, but it cannot hold pitch.
 - tempoMult = tempo / 100
 - timingMult: 1.5 / 1.2 / 1.0 by timing error (Wait Mode always 1.0)
 
-Persistence (`localStorage`): best result per song and the highest
-unlocked tempo tier per song (tier saved when a run finishes at 90%+
-accuracy). Backend leaderboard is future scope; the storage keys are
-versioned (`takeone.best.v1`) so a server sync can migrate cleanly.
+Persistence (`localStorage`): best result per song (including a star
+rating) and the highest unlocked tempo tier per song. Unlocks follow the
+rhythm-game convention: finishing a song unlocks the next speed tier,
+accuracy earns stars (3 at 95%+, 2 at 80%+, 1 at 60%+). Backend leaderboard
+is future scope; the storage keys are versioned (`takeone.best.v1`) so a
+server sync can migrate cleanly.
 
 ## Fretboard rendering
 
-SVG, generated once in `fretboard.js`. Frets placed by the real
-12th-root-of-2 rule (`fretFraction`), 17 frets (0-17), inlays at
-3/5/7/9/12(double)/15. High e on top with open-string labels, matching
-how a player looks down at the neck. The target dot is a circle on the
-exact string/fret with a note name + finger cue label; the tab strip
-under the board shows the next six notes as `string:fret` chips.
+SVG, built by `fretboard.js`. Frets placed by the real 12th-root-of-2
+rule (`fretFraction`), 17 frets (0-17), inlays at 3/5/7/9/12(double)/15.
+High e on top with open-string labels, matching how a player looks down
+at the neck. The target dot is a circle on the exact string/fret with a
+note name + finger cue label; the tab strip under the board shows the
+next six notes as `string:fret` chips.
+
+Viewport zoom: the default view covers frets 0-17. When a target note
+sits at fret 10 or higher, the board rebuilds as a magnified window
+(frets 7-17, roughly 1.7x wider frets) and snaps back when the phrase
+returns below the threshold. Songs are free to use the whole neck; the
+UI is not.
 
 ## Simulate mode
 

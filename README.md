@@ -34,8 +34,12 @@ scoring, and unlocks end to end.
   the speed slider (40%, 60%, 80%, 100%). A beat scheduler scores timing
   precision, and missed beats count as misses.
 - **Scoring:** points per hit, streak multipliers, tempo multipliers, and
-  timing bonuses. Clearing a song at 90%+ accuracy unlocks that speed
-  tier permanently. Best scores live in your browser's local storage.
+  timing bonuses. Finish a song to unlock the next speed tier; accuracy
+  earns up to three stars (95%+ for gold). Best scores and unlocks live
+  in your browser's local storage.
+- **Smart fretboard:** full 0-17 fret view that automatically zooms to a
+  magnified frets 7-17 window whenever a phrase climbs past the 9th fret,
+  so high-position notes stay readable. Songs can use the whole neck.
 - **Input:** a device dropdown lists every microphone and USB audio
   interface the browser can see, plus a noise-gate slider to reject
   room hum and fret buzz.
