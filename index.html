@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TakeOne Live — Learn Guitar by Playing, Not Reading</title>
+  <link rel="stylesheet" href="src/css/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>TakeOne Live</h1>
+    <p class="tagline">The note lights up on the fretboard. The app waits until you play it.</p>
+  </header>
+
+  <section class="controls" aria-label="Game controls">
+    <div class="control">
+      <label for="song-select">Song</label>
+      <select id="song-select"></select>
+    </div>
+    <div class="control">
+      <label for="device-select">Input device</label>
+      <select id="device-select"></select>
+    </div>
+    <div class="control">
+      <label for="gate-slider">Noise gate <span id="gate-value" class="mono">0.015</span></label>
+      <input type="range" id="gate-slider" min="0.001" max="0.2" step="0.001" value="0.015">
+    </div>
+    <div class="control">
+      <label for="mode-select">Mode</label>
+      <select id="mode-select">
+        <option value="wait" selected>Wait (learn the notes)</option>
+        <option value="tempo">Tempo (play on the beat)</option>
+      </select>
+    </div>
+    <div class="control">
+      <label for="tempo-slider">Speed <span id="tempo-value" class="mono">60%</span></label>
+      <input type="range" id="tempo-slider" min="40" max="100" step="20" value="60">
+    </div>
+    <div class="control buttons">
+      <button id="start-btn" class="primary">Start</button>
+      <button id="stop-btn" disabled>Stop</button>
+    </div>
+    <div class="control checkbox">
+      <label><input type="checkbox" id="simulate-check"> Simulate (no guitar needed)</label>
+    </div>
+  </section>
+
+  <p id="status-line" class="status">Loading...</p>
+
+  <main class="board-area">
+    <svg id="fretboard" role="img" aria-label="Guitar fretboard"></svg>
+    <div id="tab-strip" class="tab-strip" aria-label="Upcoming notes"></div>
+  </main>
+
+  <section class="scoreboard" aria-label="Scoreboard">
+    <div class="stat"><span class="stat-label">Score</span><span id="score-value" class="stat-value mono">0</span></div>
+    <div class="stat"><span class="stat-label">Streak</span><span id="streak-value" class="stat-value mono">0</span></div>
+    <div class="stat"><span class="stat-label">Accuracy</span><span id="accuracy-value" class="stat-value mono">100%</span></div>
+    <div class="stat"><span class="stat-label">Progress</span><span id="progress-value" class="stat-value mono">0/0</span></div>
+    <div class="stat"><span class="stat-label">Best</span><span id="best-value" class="stat-value mono">none yet</span></div>
+    <div class="stat"><span class="stat-label">You play</span><span id="live-freq" class="stat-value mono">--</span> <span id="live-note" class="stat-value mono"></span></div>
+  </section>
+
+  <footer class="app-footer">
+    <p>Tip: the first time you press Start your browser asks for microphone permission. Allow it and you are in. If you said no by mistake, click the lock icon in the address bar and allow the mic.</p>
+  </footer>
+
+  <script type="module" src="src/js/main.js"></script>
+</body>
+</html>

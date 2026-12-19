@@ -1,0 +1,170 @@
+// Composition root: wires the DOM, audio input, fretboard, game engine,
+// and simulator together. All user-facing strings live here or in HTML.
+
+import { AudioInput } from './audio-input.js';
+import { Fretboard } from './fretboard.js';
+import { Game } from './game.js';
+import { SONGS, getSong, validateSong } from './songs.js';
+import { Simulator } from './simulate.js';
+import { freqToNote } from './notes.js';
+
+const $ = (id) => document.getElementById(id);
+
+const els = {
+  song: $('song-select'), device: $('device-select'), gate: $('gate-slider'),
+  gateVal: $('gate-value'), mode: $('mode-select'), tempo: $('tempo-slider'),
+  tempoVal: $('tempo-value'), start: $('start-btn'), stop: $('stop-btn'),
+  simulate: $('simulate-check'), status: $('status-line'),
+  score: $('score-value'), streak: $('streak-value'), acc: $('accuracy-value'),
+  progress: $('progress-value'), best: $('best-value'),
+  liveFreq: $('live-freq'), liveNote: $('live-note'),
+};
+
+const audio = new AudioInput();
+const fretboard = new Fretboard($('fretboard'), $('tab-strip'));
+const game = new Game({
+  onTarget: (note, index) => {
+    fretboard.showTarget(note.string, note.fret, note.note);
+    fretboard.renderTab(game.song, index);
+  },
+  onAdvance: () => {
+    fretboard.flashHit();
+    setStatus('Good. Next note.', 'ok');
+  },
+  onScore: (s) => renderScore(s),
+  onState: (state) => onGameState(state),
+  onUnlock: (songId, tier) => {
+    setStatus(`Unlocked: ${getSong(songId).title} at ${tier}% speed.`, 'ok');
+    renderBest();
+  },
+});
+game.onWrong = () => { fretboard.setDotState('wrong'); };
+const simulator = new Simulator(game);
+
+function setStatus(msg, kind = '') {
+  els.status.textContent = msg;
+  els.status.className = 'status ' + kind;
+}
+
+function renderScore(s) {
+  els.score.textContent = s.score;
+  els.streak.textContent = `${s.streak} (best ${s.bestStreak})`;
+  els.acc.textContent = `${s.accuracy}%`;
+  els.progress.textContent = s.progress;
+}
+
+function renderBest() {
+  const best = game.getBest(els.song.value);
+  els.best.textContent = best ? `${best.score} pts @ ${best.tempo}%` : 'none yet';
+}
+
+function onGameState(state) {
+  const running = state === 'wait' || state === 'tempo';
+  els.start.disabled = running;
+  els.stop.disabled = !running;
+  if (state === 'done') {
+    const b = game.scoreboard();
+    setStatus(`Song complete. ${b.hits} hits, ${b.misses} misses, best streak ${b.bestStreak}. Press Start to run it again.`, 'ok');
+    renderBest();
+  }
+}
+
+async function populateDevices() {
+  try {
+    const devices = await AudioInput.listDevices();
+    els.device.innerHTML = '';
+    for (const d of devices) {
+      const opt = document.createElement('option');
+      opt.value = d.id; opt.textContent = d.label;
+      els.device.appendChild(opt);
+    }
+    if (devices.length === 0) {
+      els.device.innerHTML = '<option value="">No microphone found</option>';
+    }
+  } catch {
+    els.device.innerHTML = '<option value="">Device list blocked (permission not granted yet)</option>';
+  }
+}
+
+function populateSongs() {
+  els.song.innerHTML = '';
+  for (const s of SONGS) {
+    const opt = document.createElement('option');
+    opt.value = s.id; opt.textContent = s.title;
+    els.song.appendChild(opt);
+  }
+  game.loadSong(getSong(els.song.value));
+  renderBest();
+}
+
+async function startGame() {
+  const song = getSong(els.song.value);
+  validateSong(song);
+  game.loadSong(song);
+  game.tempo = Number(els.tempo.value);
+
+  if (els.simulate.checked) {
+    setStatus('Simulate mode: no microphone needed. Watch the loop run.', 'ok');
+  } else {
+    setStatus('Requesting microphone...');
+    try {
+      await audio.start(els.device.value || null);
+      setStatus('Listening. Play the highlighted note and hold it.', 'ok');
+    } catch (err) {
+      const msg = err && err.name === 'NotAllowedError'
+        ? 'Microphone blocked. Click the lock icon in the address bar, allow the mic, then press Start again.'
+        : `Could not start the microphone: ${err.message || err}. Check that no other app is using it.`;
+      setStatus(msg, 'error');
+      return;
+    }
+  }
+
+  game.start(els.mode.value);
+  if (els.simulate.checked) simulator.start();
+}
+
+function stopGame() {
+  simulator.stop();
+  game.stop();
+  audio.stop();
+  fretboard.clearTarget();
+  setStatus('Stopped.');
+}
+
+function wireEvents() {
+  els.start.addEventListener('click', startGame);
+  els.stop.addEventListener('click', stopGame);
+  els.song.addEventListener('change', () => {
+    stopGame();
+    game.loadSong(getSong(els.song.value));
+    renderBest();
+    setStatus('Song loaded. Press Start.');
+  });
+  els.tempo.addEventListener('input', () => {
+    els.tempoVal.textContent = `${els.tempo.value}%`;
+  });
+  els.gate.addEventListener('input', () => {
+    els.gateVal.textContent = els.gate.value;
+    audio.setNoiseGate(Number(els.gate.value));
+  });
+  els.device.addEventListener('click', populateDevices); // refresh list on open
+  window.addEventListener('beforeunload', () => audio.stop());
+}
+
+// Live pitch readout (so the player can tune before a run) and the feed
+// into the game engine. In Simulate mode the simulator feeds instead.
+audio.onPitch = (detection) => {
+  if (!detection) { els.liveFreq.textContent = '--'; els.liveNote.textContent = '--'; return; }
+  const note = freqToNote(detection.freq);
+  els.liveFreq.textContent = `${Math.round(detection.freq)} Hz`;
+  els.liveNote.textContent = `${note.name} (${note.cents > 0 ? '+' : ''}${note.cents}c)`;
+  if (!els.simulate.checked) game.handlePitch(detection);
+};
+
+// Tempo Mode beat watchdog: registers a miss when the beat window closes.
+setInterval(() => game.tick(), 50);
+
+populateSongs();
+populateDevices();
+wireEvents();
+setStatus('Pick a song, press Start, play what lights up.');
