@@ -11,22 +11,21 @@
 
 const jb = (beat, string, fret, note) => ({ beat, string, fret, note });
 
-// Jingle Bell Rock, key of D. Verse melody, single-note arrangement kept
-// on the top three strings so a beginner never leaves open position.
-// Phrase A: "Jingle bell, jingle bell, jingle bell rock"
+// Jingle Bell Rock opening riff, key of D, the owner's fingering:
+// the classic F#/D double-stops played as alternating single notes (the
+// detector is monophonic; learn one voice at a time, pick them separately).
+//   e14+B15 twice, e14+B14 twice, back to e14+B15 once, pinky e17.
 export const jingleBellRock = {
   id: 'jingle-bell-rock',
-  title: 'Jingle Bell Rock (Key of D)',
+  title: 'Jingle Bell Rock Riff (Key of D)',
   bpm: 152,
   notes: [
-    jb(0,  1, 10, 'D5'), jb(1,  1, 10, 'D5'), jb(2, 2, 12, 'B4'), jb(3, 1, 10, 'D5'),
-    jb(4,  1, 12, 'E5'), jb(5,  1, 10, 'D5'), jb(6, 2, 12, 'B4'), jb(7, 2, 10, 'A4'),
-    jb(8,  3, 12, 'G4'), jb(9, 2, 10, 'A4'), jb(10, 2, 12, 'B4'), jb(11, 3, 12, 'G4'),
-    jb(12, 2, 10, 'A4'),
-    // Phrase B: "Jingle bells swing and jingle bells ring"
-    jb(14, 1, 10, 'D5'), jb(15, 1, 10, 'D5'), jb(16, 2, 12, 'B4'), jb(17, 1, 10, 'D5'),
-    jb(18, 1, 12, 'E5'), jb(19, 1, 10, 'D5'), jb(20, 2, 12, 'B4'), jb(21, 2, 10, 'A4'),
-    jb(22, 3, 12, 'G4'), jb(23, 3, 14, 'A4'), jb(24, 3, 12, 'G4'), jb(25, 2, 10, 'A4'),
+    jb(0,  1, 14, 'F#5'), jb(1, 2, 15, 'D5'),
+    jb(2,  1, 14, 'F#5'), jb(3, 2, 15, 'D5'),
+    jb(4,  1, 14, 'F#5'), jb(5, 2, 14, 'C#5'),
+    jb(6,  1, 14, 'F#5'), jb(7, 2, 14, 'C#5'),
+    jb(8,  1, 14, 'F#5'), jb(9, 2, 15, 'D5'),
+    jb(10, 1, 17, 'A5'),
   ],
 };
 
