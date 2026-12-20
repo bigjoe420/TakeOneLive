@@ -33,10 +33,13 @@ export class SoundEngine {
   // One plucked note. Renders the K-S string into a buffer per pluck;
   // velocity 0..1 scales loudness. Never throws: audio is decorative and
   // must not break the game loop.
-  pluck(freq, delayMs = 0, velocity = 0.5) {
+  pluck(freq, delayMs = 0, velocity = 0.5, decayTauS = 0.6) {
     try {
-      this._pluckInner(freq, delayMs, velocity);
-    } catch { /* audio unavailable or suspended: stay silent */ }
+      if (typeof window !== 'undefined') window.__pluckCount = (window.__pluckCount || 0) + 1;
+      this._pluckInner(freq, delayMs, velocity, decayTauS);
+    } catch (e) {
+      if (typeof window !== 'undefined') window.__pluckError = String((e && e.message) || e);
+    }
   }
 
   // Real-play hit feedback: a short NOISE burst, deliberately unpitched.

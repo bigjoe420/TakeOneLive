@@ -13,7 +13,7 @@ import { SoundEngine } from './sound.js';
 // Bump on every change. Shown in the footer so "still the same" is
 // instantly diagnosable: if the stamp is old, the browser served
 // cached modules and needs a hard reload.
-export const BUILD = '2026-12-20-004';
+export const BUILD = '2026-12-20-005';
 
 const $ = (id) => document.getElementById(id);
 
@@ -71,6 +71,17 @@ const game = new Game({
 game.onWrong = () => { fretboard.flashWrong(); };
 const sound = new SoundEngine();
 const simulator = new Simulator(game, (freq) => sound.pluck(freq));
+
+// Diagnostic hook (read-only): lets us verify from the outside which build
+// is live, whether plucks fired, and whether the audio context is running.
+window.__takeoneDiag = () => ({
+  build: BUILD,
+  audioState: sound.state,
+  plucks: window.__pluckCount || 0,
+  pluckError: window.__pluckError || null,
+  sim: els.simulate.checked,
+  song: els.song.value,
+});
 
 function setStatus(msg, kind = '') {
   els.status.textContent = msg;
