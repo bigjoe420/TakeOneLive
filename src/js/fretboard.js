@@ -7,7 +7,7 @@
 // window (ZOOM_LO..17) so high-position notes stay big and readable.
 // The window snaps back when the phrase returns below the threshold.
 
-import { fretFraction, fingerForFret } from './notes.js';
+import { fretFraction } from './notes.js';
 
 const FRETS = 17;
 const INLAY_FRETS = [3, 5, 7, 9, 15];
@@ -25,8 +25,7 @@ export class Fretboard {
   constructor(svg, tabEl) {
     this.svg = svg;
     this.tabEl = tabEl;
-    this.dotEl = null;
-    this.cueEl = null;
+    this.dotEls = [];
     this.zoomed = false;
     this._build();
   }
@@ -106,59 +105,87 @@ export class Fretboard {
     return { x, y };
   }
 
-  // Show the target note; switches viewport if the fret is high.
-  showTarget(string, fret, noteName) {
-    const wantZoom = fret >= ZOOM_THRESHOLD;
+  // Show the target shape: one dot per position, the fret number printed
+  // inside the dot. No note names. Each dot carries a data-string attr so
+  // the game can flip individual dots green as their string is heard.
+  showTarget(positions) {
+    const maxFret = Math.max(...positions.map((p) => p.fret));
+    const wantZoom = maxFret >= ZOOM_THRESHOLD;
     if (wantZoom !== this.zoomed) {
       this.zoomed = wantZoom;
       this._build();
     }
     this.clearTarget();
-    const { x, y } = this._stringFretXY(string, fret);
+    this.dotEls = [];
 
-    this.dotEl = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    this.dotEl.setAttribute('cx', x); this.dotEl.setAttribute('cy', y);
-    this.dotEl.setAttribute('r', 16);
-    this.dotEl.setAttribute('class', 'target-dot');
-    this.dotEl.setAttribute('fill', DOT_COLORS.idle);
-    this.svg.appendChild(this.dotEl);
+    for (const p of positions) {
+      const { x, y } = this._stringFretXY(p.string, p.fret);
 
-    this.cueEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    this.cueEl.setAttribute('x', x); this.cueEl.setAttribute('y', y - 28);
-    this.cueEl.setAttribute('text-anchor', 'middle');
-    this.cueEl.setAttribute('fill', '#fbbf24');
-    this.cueEl.setAttribute('font-size', '15');
-    this.cueEl.setAttribute('font-weight', 'bold');
-    const finger = fingerForFret(fret);
-    this.cueEl.textContent = fret === 0 ? `${noteName} (open)` : `${noteName}  finger ${finger}`;
-    this.svg.appendChild(this.cueEl);
-  }
+      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      dot.setAttribute('cx', x); dot.setAttribute('cy', y);
+      dot.setAttribute('r', 18);
+      dot.setAttribute('class', 'target-dot');
+      dot.setAttribute('fill', DOT_COLORS.idle);
+      dot.dataset.string = p.string;
+      this.svg.appendChild(dot);
+      this.dotEls.push(dot);
 
-  setDotState(state) {
-    if (this.dotEl) this.dotEl.setAttribute('fill', DOT_COLORS[state] || DOT_COLORS.idle);
-  }
-
-  flashHit() {
-    this.setDotState('hit');
-    if (this.dotEl) {
-      this.dotEl.classList.add('pop');
-      setTimeout(() => this.dotEl?.classList.remove('pop'), 250);
+      const num = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      num.setAttribute('x', x); num.setAttribute('y', y + 6);
+      num.setAttribute('text-anchor', 'middle');
+      num.setAttribute('fill', '#ffffff');
+      num.setAttribute('font-size', '16');
+      num.setAttribute('font-weight', 'bold');
+      num.setAttribute('pointer-events', 'none');
+      num.textContent = p.fret;
+      this.svg.appendChild(num);
+      this.dotEls.push(num);
     }
   }
 
-  clearTarget() {
-    this.dotEl?.remove(); this.dotEl = null;
-    this.cueEl?.remove(); this.cueEl = null;
+  // Flip the dot on `string` to its hit state (game.onShapeUpdate).
+  markStringHit(string) {
+    for (const el of this.dotEls || []) {
+      if (el.dataset.string === String(string)) el.setAttribute('fill', DOT_COLORS.hit);
+    }
   }
 
-  // Tab strip: show the next few notes as "string:fret" chips.
+  // All dots green + pop animation, called when the shape completes.
+  flashHit() {
+    for (const el of this.dotEls || []) {
+      if (el.tagName === 'circle') {
+        el.setAttribute('fill', DOT_COLORS.hit);
+        el.classList.add('pop');
+        setTimeout(() => el.classList.remove('pop'), 250);
+      }
+    }
+  }
+
+  // Brief wrong-note signal: flash all dots red without clearing hits.
+  flashWrong() {
+    for (const el of this.dotEls || []) {
+      if (el.tagName === 'circle') el.setAttribute('fill', DOT_COLORS.wrong);
+    }
+    setTimeout(() => {
+      for (const el of this.dotEls || []) {
+        if (el.tagName === 'circle' && !el.dataset.hit) el.setAttribute('fill', DOT_COLORS.idle);
+      }
+    }, 200);
+  }
+
+  clearTarget() {
+    for (const el of this.dotEls || []) el.remove();
+    this.dotEls = [];
+  }
+
+  // Tab strip: show the next few shapes as "string:fret" chips.
   renderTab(song, index) {
     this.tabEl.innerHTML = '';
-    const upcoming = song.notes.slice(index, index + 6);
-    upcoming.forEach((n, i) => {
+    const upcoming = song.steps.slice(index, index + 6);
+    upcoming.forEach((s, i) => {
       const chip = document.createElement('span');
       chip.className = 'tab-chip' + (i === 0 ? ' current' : '');
-      chip.textContent = `${n.string}:${n.fret} ${n.note}`;
+      chip.textContent = s.positions.map((p) => `${p.string}:${p.fret}`).join(' + ');
       this.tabEl.appendChild(chip);
     });
   }

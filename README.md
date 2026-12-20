@@ -27,16 +27,21 @@ scoring, and unlocks end to end.
 
 ## How it works
 
-- **Wait Mode (default):** the app pauses on each target note until pitch
-  detection hears the correct frequency (within 30 cents) held for
-  100 ms. Pick scrapes and fret buzz do not advance the game.
-- **Tempo Mode:** once the notes are in your hands, switch modes and use
+- **Shapes, not sheet music:** every target is one or more dots on the
+  fretboard with the fret number inside the dot. You do not need to know
+  what the note is called. Fret what you see, pick each string, and each
+  dot flashes green as the app hears it. When every dot is green, the
+  next shape appears.
+- **Wait Mode (default):** the app pauses on each shape until every dot
+  has been heard in tune (within 30 cents, held 100 ms). It never moves
+  on without you.
+- **Tempo Mode:** once the shapes are in your hands, switch modes and use
   the speed slider (40%, 60%, 80%, 100%). A beat scheduler scores timing
   precision, and missed beats count as misses.
-- **Scoring:** points per hit, streak multipliers, tempo multipliers, and
-  timing bonuses. Finish a song to unlock the next speed tier; accuracy
-  earns up to three stars (95%+ for gold). Best scores and unlocks live
-  in your browser's local storage.
+- **Scoring:** points per shape (double-stops pay double), streak
+  multipliers, tempo multipliers, and timing bonuses. Finish a song to
+  unlock the next speed tier; accuracy earns up to three stars (95%+ for
+  gold). Best scores and unlocks live in your browser's local storage.
 - **Smart fretboard:** full 0-17 fret view that automatically zooms to a
   magnified frets 7-17 window whenever a phrase climbs past the 9th fret,
   so high-position notes stay readable. Songs can use the whole neck.

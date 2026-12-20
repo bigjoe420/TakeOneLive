@@ -1,21 +1,25 @@
 // Game engine: Wait Mode and Tempo Mode, scoring, streaks, unlock tiers,
-// local best scores. The engine is UI-agnostic: it drives callbacks and the
-// fretboard/scoreboard react.
+// local best scores. The engine is UI-agnostic: it drives callbacks and
+// the fretboard/scoreboard react.
+//
+// Targets are SHAPES (one or more string/fret positions). Each position
+// turns green individually when the detector hears it; a shape completes
+// when every position has been heard. This keeps absolute beginners in
+// "fret what you see" territory: no note names, no theory.
 
 import { stringFretToFreq } from './notes.js';
 
 export const CENT_TOLERANCE = 30;      // ± cents accepted as "in tune"
 export const HOLD_MS = 100;            // stability hold against pick scrapes
 export const TEMPO_STEPS = [40, 60, 80, 100];
-export const UNLOCK_TIERS = [60, 80, 100];
 
 const BEST_KEY = 'takeone.best.v1';
 const UNLOCK_KEY = 'takeone.unlocks.v1';
 
 export class Game {
-  constructor({ onTarget, onAdvance, onScore, onState, onUnlock }) {
-    this.onTarget = onTarget;     // (note, index) => void
-    this.onAdvance = onAdvance;   // (note, hitInfo, index) => void
+  constructor({ onTarget, onShapeUpdate, onAdvance, onScore, onState, onUnlock }) {
+    this.onTarget = onTarget;         // (step, index) => void
+    this.onShapeUpdate = onShapeUpdate; // (shape) => void, per-position hits
     this.onScore = onScore;       // (scoreboard) => void
     this.onState = onState;       // ('idle'|'wait'|'tempo'|'done') => void
     this.onUnlock = onUnlock;     // (songId, tier) => void
@@ -34,15 +38,14 @@ export class Game {
     this.score = 0;
     this.streak = 0;
     this.bestStreak = 0;
-    this.hits = 0;
-    this.misses = 0;
+    this.hits = 0;               // completed shapes
+    this.misses = 0;             // missed shapes (Tempo Mode)
     this.timingErrors = [];
-    this._holdSince = 0;
-    this._holdingTarget = false;
-    this._wrongFlashAt = 0;
     this._state = 'idle';
     this._songStart = 0;
     this._tempoWindow = null;
+    this._wrongFlashAt = 0;
+    this.lastResult = null;
   }
 
   start(mode) {
@@ -62,15 +65,24 @@ export class Game {
 
   get state() { return this._state; }
 
+  // The live shape: positions enriched with target freq + per-position
+  // hit state. The fretboard reads this; tests assert on it.
   _emitTarget() {
-    const note = this.song.notes[this.index];
-    if (!note) { this._finish(); return; }
-    this.fretboardTab = { note, index: this.index };
-    this.onTarget?.(note, this.index);
+    const step = this.song?.steps[this.index];
+    if (!step) { this._finish(); return; }
+    const shape = step.positions.map((p) => ({
+      ...p,
+      freq: stringFretToFreq(p.string, p.fret),
+      hit: false,
+      holdSince: 0,
+      holding: false,
+    }));
+    this._shape = shape;
+    this.onTarget?.(step, this.index);
     if (this.mode === 'tempo') {
       const beatMs = (60000 / this.song.bpm) * (100 / this.tempo);
       this._tempoWindow = {
-        center: this._songStart + note.beat * beatMs,
+        center: this._songStart + step.beat * beatMs,
         windowMs: beatMs * 0.5,
       };
     }
@@ -146,45 +158,61 @@ export class Game {
   }
 
   // Called by the audio pipeline (or the simulator) with each detection.
+  // Each unfretted position of the current shape is checked; a position
+  // turns hit when its pitch holds for HOLD_MS. Shape complete when all
+  // positions are hit.
   handlePitch(detection, now = performance.now()) {
-    if (this._state === 'idle' || this._state === 'done' || !this.song) return;
-    const target = this.song.notes[this.index];
-    if (!target) return;
-    const targetFreq = stringFretToFreq(target.string, target.fret);
-    const centsOff = 1200 * Math.log2(detection.freq / targetFreq);
-    const inTune = Math.abs(centsOff) <= CENT_TOLERANCE;
+    if (this._state === 'idle' || this._state === 'done' || !this._shape) return;
 
-    if (!inTune) {
-      this._holdingTarget = false;
-      this._holdSince = 0;
+    let anyInTune = false;
+    let anyWrong = false;
+    for (const pos of this._shape) {
+      if (pos.hit) continue;
+      const centsOff = 1200 * Math.log2(detection.freq / pos.freq);
+      if (Math.abs(centsOff) <= CENT_TOLERANCE) {
+        anyInTune = true;
+        if (!pos.holding) {
+          pos.holding = true;
+          pos.holdSince = now;
+        } else if (now - pos.holdSince >= HOLD_MS) {
+          pos.hit = true;
+          pos.holding = false;
+        }
+      } else if (pos.holding) {
+        pos.holding = false; // wavered off the pitch: hold restarts
+        anyWrong = true;
+      } else {
+        anyWrong = true;
+      }
+    }
+
+    if (anyInTune) this.onShapeUpdate?.(this._shape);
+    if (this._shape.every((p) => p.hit)) {
+      this._completeShape(now);
+    } else if (anyWrong && !anyInTune) {
       // brief wrong-note feedback, throttled so it does not strobe
       if (now - this._wrongFlashAt > 400) {
         this._wrongFlashAt = now;
         this.onWrong?.();
       }
-      return;
     }
+  }
 
-    if (!this._holdingTarget) {
-      this._holdingTarget = true;
-      this._holdSince = now;
-      return;
-    }
-    if (now - this._holdSince < HOLD_MS) return;
-
-    // Confirmed hit.
+  _completeShape(now) {
+    const step = this.song.steps[this.index];
     this.hits += 1;
     this.streak += 1;
     this.bestStreak = Math.max(this.bestStreak, this.streak);
     const timingMs = this.mode === 'tempo' && this._tempoWindow
       ? now - this._tempoWindow.center : null;
-    this._addScore(100, timingMs);
-    this.onAdvance?.(target, { centsOff, timingMs }, this.index);
+    this._addScore(100 * step.positions.length, timingMs);
     this.onScore?.(this.scoreboard());
+    this.onAdvance?.(step, { timingMs }, this.index);
     this._advance();
   }
 
-  // Tempo Mode beat check: if the beat window passed with no hit, it's a miss.
+  // Tempo Mode beat check: if the beat window passed with no completion,
+  // the shape is a miss.
   tick(now = performance.now()) {
     if (this._state !== 'tempo' || !this._tempoWindow) return;
     if (now > this._tempoWindow.center + this._tempoWindow.windowMs) {
@@ -201,10 +229,8 @@ export class Game {
 
   _advance() {
     this.index += 1;
-    this._holdingTarget = false;
-    this._holdSince = 0;
     this._tempoWindow = null;
-    if (this.index >= this.song.notes.length) {
+    if (this.index >= this.song.steps.length) {
       this._finish();
     } else {
       this._emitTarget();
@@ -213,6 +239,7 @@ export class Game {
 
   scoreboard() {
     const total = this.hits + this.misses;
+    const totalSteps = this.song ? this.song.steps.length : 0;
     return {
       score: this.score,
       streak: this.streak,
@@ -220,7 +247,7 @@ export class Game {
       hits: this.hits,
       misses: this.misses,
       accuracy: total ? Math.round((this.hits / total) * 100) : 100,
-      progress: this.song ? `${Math.min(this.index + 1, this.song.notes.length)}/${this.song.notes.length}` : '0/0',
+      progress: `${Math.min(this.index + (this._state === 'done' ? 0 : 1), totalSteps)}/${totalSteps}`,
     };
   }
 }

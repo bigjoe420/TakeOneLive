@@ -1,11 +1,10 @@
-// Simulate mode: feeds the correct pitch into the game engine on a timer,
-// so a reviewer with no guitar (or a hiring manager in a browser) sees the
-// full loop: target, hit, green flash, advance, score, unlock.
+// Simulate mode: feeds each position's pitch into the game engine on a
+// timer, so a reviewer with no guitar (or a hiring manager in a browser)
+// sees the full loop: shape, per-dot greens, advance, score, unlock.
 //
-// In Wait Mode it "plays" the note shortly after it appears. In Tempo Mode
-// it plays on the beat with small human-like jitter.
-
-import { stringFretToFreq } from './notes.js';
+// In Wait Mode it "plays" each string of the shape shortly after it
+// appears. In Tempo Mode it plays on the beat with small human-like
+// jitter.
 
 export class Simulator {
   constructor(game) {
@@ -26,28 +25,38 @@ export class Simulator {
 
   _scheduleNext() {
     if (!this.active || this.game.state === 'idle' || this.game.state === 'done') return;
-    const note = this.game.song?.notes[this.game.index];
-    if (!note) return;
+    const step = this.game.song?.steps[this.game.index];
+    if (!step) return;
 
     let delay;
     if (this.game.mode === 'tempo') {
       const beatMs = (60000 / this.game.song.bpm) * (100 / this.game.tempo);
       const now = performance.now();
-      const dueAt = this.game._songStart + note.beat * beatMs;
+      const dueAt = this.game._songStart + step.beat * beatMs;
       delay = Math.max(50, dueAt - now);
     } else {
       delay = 600 + Math.random() * 400; // a believable beginner reaction time
     }
     this._timer = setTimeout(() => {
       if (!this.active) return;
-      const freq = stringFretToFreq(note.string, note.fret);
-      // Two feeds 130 ms apart satisfy the 100 ms stability hold.
-      this.game.handlePitch({ freq, clarity: 0.95 });
-      this._timer = setTimeout(() => {
-        if (!this.active) return;
-        this.game.handlePitch({ freq, clarity: 0.95 });
-        this._scheduleNext();
-      }, 130);
+      this._playPositions(step.positions, 0);
     }, delay);
+  }
+
+  // Play each position's pitch twice (hold window), one string at a time.
+  _playPositions(positions, i) {
+    if (!this.active) return;
+    if (i >= positions.length) { this._scheduleNext(); return; }
+    const pos = positions[i];
+    const shape = this.game._shape;
+    const target = shape?.find((p) => p.string === pos.string && p.fret === pos.fret);
+    const freq = target ? target.freq : null;
+    if (freq === null) { this._playPositions(positions, i + 1); return; }
+    this.game.handlePitch({ freq, clarity: 0.95 });
+    this._timer = setTimeout(() => {
+      if (!this.active) return;
+      this.game.handlePitch({ freq, clarity: 0.95 });
+      this._timer = setTimeout(() => this._playPositions(positions, i + 1), 130);
+    }, 130);
   }
 }

@@ -60,17 +60,27 @@ check('midiToFreq(69) == 440', Math.abs(midiToFreq(69) - 440) < 1e-9);
 check('high-e string fret 5 == A4', Math.abs(stringFretToFreq(1, 5) - 440) < 0.5);
 check('positionsForMidi(A4) includes (1,5)', positionsForMidi(69).some((p) => p.string === 1 && p.fret === 5));
 
-// --- song content: every song validates, and every written (string,fret)
-// matches the written note name within half a semitone ---
+// --- song content: every song validates, shapes carry playable
+// frequencies, and the seed riff is the owner's double-stop fingering ---
 for (const song of SONGS) {
   check(`song "${song.id}" validates`, validateSong(song));
-  let consistent = true, bad = '';
-  for (const n of song.notes) {
-    const expected = freqToNote(stringFretToFreq(n.string, n.fret)).name;
-    if (expected !== n.note) { consistent = false; bad = `beat ${n.beat}: wrote ${n.note}, neck says ${expected}`; }
+  let playable = true, bad = '';
+  for (const s of song.steps) {
+    for (const p of s.positions) {
+      const f = stringFretToFreq(p.string, p.fret);
+      if (!(f > 30 && f < 1400)) { playable = false; bad = `beat ${s.beat}: ${f} Hz out of range`; }
+    }
   }
-  check(`song "${song.id}" notes match the neck`, consistent, bad);
+  check(`song "${song.id}" positions are playable`, playable, bad);
 }
+const jbr = SONGS.find((s) => s.id === 'jingle-bell-rock');
+check('JBR step 1 is the e14+B15 double-stop',
+  jbr.steps[0].positions.length === 2 &&
+  jbr.steps[0].positions.some((p) => p.string === 1 && p.fret === 14) &&
+  jbr.steps[0].positions.some((p) => p.string === 2 && p.fret === 15));
+check('JBR ends on the pinky e17',
+  jbr.steps.at(-1).positions.length === 1 &&
+  jbr.steps.at(-1).positions[0].fret === 17);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

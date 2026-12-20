@@ -32,12 +32,26 @@ target. The 100 ms stability hold in the game engine (two consecutive
 in-tune frames at least 100 ms apart) is what rejects pick scrapes: a
 scrape may produce one garbage detection, but it cannot hold pitch.
 
-## Note acceptance
+## Shape acceptance (the core loop)
 
-- Tolerance: ±30 cents from the target frequency (string/fret geometry
-  from standard tuning, `src/js/notes.js`).
-- Hit requires the same target held; moving to a new wrong note resets
-  the hold. Wrong notes flash the dot red, throttled to 400 ms.
+A target is a **shape**: one or more (string, fret) positions. The
+fretboard draws one dot per position with the fret number inside the
+dot. No note names are shown, by design: an absolute beginner frets what
+they see.
+
+- Tolerance: ±30 cents per position (string/fret geometry from standard
+  tuning, `src/js/notes.js`).
+- Each position turns green individually when its pitch holds for
+  100 ms; wavering off the pitch restarts the hold.
+- A shape completes when every position is green; only then does the
+  engine advance. Picking strings one at a time is the expected way to
+  play, which means double-stops and even full chords work with a
+  monophonic detector: each string is heard on its own.
+- What does NOT work yet: strumming all strings of a shape at once. A
+  monophonic detector hears only the dominant pitch, so one dot greens
+  and the rest stay waiting. Polyphonic (chroma/multi-f0) detection is
+  backlog for the strum-everything play style.
+- Wrong pitches flash all dots red, throttled to 400 ms.
 
 ## Game modes
 
@@ -52,7 +66,10 @@ scrape may produce one garbage detection, but it cannot hold pitch.
 
 ## Scoring
 
-`points = 100 * streakMult * tempoMult * timingMult`
+`points = 100 * shapeSize * streakMult * tempoMult * timingMult`
+
+(shapeSize = number of positions in the shape, so a double-stop pays
+double a single note)
 
 - streakMult = 1 + min(streak, 20) * 0.1 (up to 3x)
 - tempoMult = tempo / 100
@@ -83,25 +100,30 @@ UI is not.
 ## Simulate mode
 
 `simulate.js` feeds the exact target frequency into `game.handlePitch`
-twice, 130 ms apart, satisfying the stability hold. In Tempo Mode it
-plays on the scheduled beat. This is the hardware-optional demo path:
-the same engine, the same scoring, no microphone.
+each position's pitch twice, 130 ms apart, one string at a time. In
+Tempo Mode it plays on the scheduled beat. This is the
+hardware-optional demo path: the same engine, the same scoring, no
+microphone.
 
-## Song format (v1)
+## Song format (v2, shape-based)
 
 ```js
 { id: string, title: string, bpm: number (>0),
-  notes: [ { beat: number (ascending), string: 1-6, fret: 0-17, note: 'A4' } ] }
+  steps: [ { beat: number (ascending),
+             positions: [ { string: 1-6, fret: 0-17 } ] } ] }
 ```
 
-`note` must match what the neck geometry produces for
-`(string, fret)`; the test suite enforces this so transposed or
-mis-fingered content cannot ship.
+A step is one fretting shape (one or more positions, at most one per
+string). "Hit the chord twice" is two consecutive steps with the same
+positions. No note names exist in the format: the UI shows fret numbers
+in the dots. The test suite validates geometry, beat ordering, and the
+seed songs' expected shapes, so bad content cannot ship.
 
 ## Deliberate MVP omissions
 
-- Polyphonic/chord detection: needs a different DSP approach (multi-pitch
-  or chroma features). Post-MVP.
+- Simultaneous-strum detection: shapes with several strings are played
+  one string at a time. Hearing a full strum at once needs chroma or
+  multi-f0 DSP. Backlog.
 - Backend/leaderboard: local storage only. Keys are versioned for a
   clean migration.
 - Tauri wrapper: the app is static files; wrapping is packaging work,

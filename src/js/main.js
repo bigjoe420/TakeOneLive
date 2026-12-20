@@ -23,13 +23,16 @@ const els = {
 const audio = new AudioInput();
 const fretboard = new Fretboard($('fretboard'), $('tab-strip'));
 const game = new Game({
-  onTarget: (note, index) => {
-    fretboard.showTarget(note.string, note.fret, note.note);
+  onTarget: (step, index) => {
+    fretboard.showTarget(step.positions);
     fretboard.renderTab(game.song, index);
+  },
+  onShapeUpdate: (shape) => {
+    for (const p of shape) if (p.hit) fretboard.markStringHit(p.string);
   },
   onAdvance: () => {
     fretboard.flashHit();
-    setStatus('Good. Next note.', 'ok');
+    setStatus('Good. Next shape.', 'ok');
   },
   onScore: (s) => renderScore(s),
   onState: (state) => onGameState(state),
@@ -38,7 +41,7 @@ const game = new Game({
     renderBest();
   },
 });
-game.onWrong = () => { fretboard.setDotState('wrong'); };
+game.onWrong = () => { fretboard.flashWrong(); };
 const simulator = new Simulator(game);
 
 function setStatus(msg, kind = '') {
@@ -110,7 +113,7 @@ async function startGame() {
     setStatus('Requesting microphone...');
     try {
       await audio.start(els.device.value || null);
-      setStatus('Listening. Play the highlighted note and hold it.', 'ok');
+      setStatus('Listening. Fret the dots and pick each string until every dot is green.', 'ok');
     } catch (err) {
       const msg = err && err.name === 'NotAllowedError'
         ? 'Microphone blocked. Click the lock icon in the address bar, allow the mic, then press Start again.'
