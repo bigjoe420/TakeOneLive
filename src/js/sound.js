@@ -26,8 +26,15 @@ export class SoundEngine {
   }
 
   // One plucked note. Renders the K-S string into a buffer per pluck;
-  // velocity 0..1 scales loudness.
+  // velocity 0..1 scales loudness. Never throws: audio is decorative and
+  // must not break the game loop.
   pluck(freq, delayMs = 0, velocity = 0.5) {
+    try {
+      this._pluckInner(freq, delayMs, velocity);
+    } catch { /* audio unavailable or suspended: stay silent */ }
+  }
+
+  _pluckInner(freq, delayMs = 0, velocity = 0.5) {
     if (!this.ensure()) return;
     const sr = this.ctx.sampleRate;
     const nSamples = Math.floor(sr * PLUCK_DURATION_S);

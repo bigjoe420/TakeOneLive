@@ -55,11 +55,14 @@ export class Simulator {
       return t ? t.freq : null;
     }).filter((f) => f !== null);
 
+    // NOTE: detection feeds run FIRST. Sound is decoration; it must never
+    // be able to kill a note feed (regression: a throwing pluck silenced
+    // the demo and every shape missed).
     freqs.forEach((freq, i) => {
       this._timer = setTimeout(() => {
         if (!this.active) return;
-        this.onPluck?.(freq);
         this.game.handlePitch({ freq, clarity: 0.95 });
+        try { this.onPluck?.(freq); } catch { /* sound must never break play */ }
       }, i * 40);
     });
     // Second pass: confirms every position's 100 ms hold.
