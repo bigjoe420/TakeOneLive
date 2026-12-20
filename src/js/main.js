@@ -10,6 +10,11 @@ import { freqToNote } from './notes.js';
 import { burstAtPoints, stageFlash, setStreakHeat, comboBanner, completeBanner } from './fx.js';
 import { SoundEngine } from './sound.js';
 
+// Bump on every change. Shown in the footer so "still the same" is
+// instantly diagnosable: if the stamp is old, the browser served
+// cached modules and needs a hard reload.
+export const BUILD = '2026-12-20-001';
+
 const $ = (id) => document.getElementById(id);
 
 const els = {
@@ -130,7 +135,8 @@ async function startGame() {
 
   if (els.simulate.checked) {
     sound.ensure(); // created inside the Start click, so autoplay policy is satisfied
-    setStatus('Simulate mode: no microphone needed. Watch and listen to the loop run.', 'ok');
+    const audioState = sound.state; // 'running' means sound will play; anything else = browser blocked it
+    setStatus(`Simulate mode: no mic needed. Audio context: ${audioState}. If the tab is in the background, browsers suspend audio and throttle timers, which looks exactly like broken detection.`, audioState === 'running' ? 'ok' : 'error');
   } else {
     setStatus('Requesting microphone...');
     try {
@@ -193,4 +199,5 @@ setInterval(() => game.tick(), 50);
 populateSongs();
 populateDevices();
 wireEvents();
+$('build-stamp').textContent = BUILD;
 setStatus('Pick a song, press Start, play what lights up.');

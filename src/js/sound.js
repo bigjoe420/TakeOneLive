@@ -25,6 +25,11 @@ export class SoundEngine {
     return true;
   }
 
+  // 'running' | 'suspended' | 'closed' | 'unavailable' (pre-creation)
+  get state() {
+    return this.ctx ? this.ctx.state : 'unavailable';
+  }
+
   // One plucked note. Renders the K-S string into a buffer per pluck;
   // velocity 0..1 scales loudness. Never throws: audio is decorative and
   // must not break the game loop.
