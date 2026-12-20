@@ -83,7 +83,9 @@ export class Game {
       const beatMs = (60000 / this.song.bpm) * (100 / this.tempo);
       this._tempoWindow = {
         center: this._songStart + step.beat * beatMs,
-        windowMs: beatMs * 0.5,
+        // Three-quarters of a beat each side: a multi-string shape played
+        // on the beat needs time for every string's 100 ms hold to clear.
+        windowMs: beatMs * 0.75,
       };
     }
   }

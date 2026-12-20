@@ -59,10 +59,11 @@ they see.
   There are no misses. This is the differentiator; do not add
   auto-advance.
 - **Tempo Mode:** beats scheduled from `songStart` at
-  `bpm * tempo/100`. A note's hit window is ±half a beat around its
-  scheduled beat; timing error feeds the score multiplier (±40 ms = 1.5x,
-  ±100 ms = 1.2x). A 50 ms watchdog (`game.tick`) registers a miss when
-  the window closes.
+  `bpm * tempo/100`. A shape's hit window is ±0.75 beat around its
+  scheduled beat (widened from 0.5 after the owner caught multi-string
+  shapes being missed at 100% speed); timing error feeds the score
+  multiplier (±40 ms = 1.5x, ±100 ms = 1.2x). A 50 ms watchdog
+  (`game.tick`) registers a miss when the window closes.
 
 ## Scoring
 

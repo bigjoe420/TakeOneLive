@@ -40,25 +40,35 @@ export class Simulator {
     }
     this._timer = setTimeout(() => {
       if (!this.active) return;
-      this._playPositions(step.positions, 0);
+      this._strumShape(step.positions);
     }, delay);
   }
 
-  // Play each position's pitch twice (hold window), one string at a time.
-  _playPositions(positions, i) {
+  // Strum the shape like a downstroke: every string's first feed lands
+  // ~40 ms apart, then a second round ~130 ms later satisfies the hold
+  // window. Dots green nearly simultaneously, the way a strum sounds.
+  _strumShape(positions) {
     if (!this.active) return;
-    if (i >= positions.length) { this._scheduleNext(); return; }
-    const pos = positions[i];
-    const shape = this.game._shape;
-    const target = shape?.find((p) => p.string === pos.string && p.fret === pos.fret);
-    const freq = target ? target.freq : null;
-    if (freq === null) { this._playPositions(positions, i + 1); return; }
-    this.onPluck?.(freq);
-    this.game.handlePitch({ freq, clarity: 0.95 });
-    this._timer = setTimeout(() => {
-      if (!this.active) return;
-      this.game.handlePitch({ freq, clarity: 0.95 });
-      this._timer = setTimeout(() => this._playPositions(positions, i + 1), 130);
-    }, 130);
+    const shape = this.game._shape || [];
+    const freqs = positions.map((pos) => {
+      const t = shape.find((p) => p.string === pos.string && p.fret === pos.fret);
+      return t ? t.freq : null;
+    }).filter((f) => f !== null);
+
+    freqs.forEach((freq, i) => {
+      this._timer = setTimeout(() => {
+        if (!this.active) return;
+        this.onPluck?.(freq);
+        this.game.handlePitch({ freq, clarity: 0.95 });
+      }, i * 40);
+    });
+    // Second pass: confirms every position's 100 ms hold.
+    freqs.forEach((freq, i) => {
+      this._timer = setTimeout(() => {
+        if (!this.active) return;
+        this.game.handlePitch({ freq, clarity: 0.95 });
+      }, 130 + i * 40);
+    });
+    this._timer = setTimeout(() => this._scheduleNext(), 280 + freqs.length * 40);
   }
 }
