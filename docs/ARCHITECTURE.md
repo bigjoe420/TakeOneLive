@@ -42,7 +42,12 @@ they see.
 - Tolerance: ±30 cents per position (string/fret geometry from standard
   tuning, `src/js/notes.js`).
 - Each position turns green individually when its pitch holds for
-  100 ms; wavering off the pitch restarts the hold.
+  100 ms; wavering off the pitch restarts the hold. A hold resets only
+  on a NEAR miss (within 200 cents, same string played sloppily): a far
+  pitch is another string of the shape ringing and must not cancel the
+  hold, or strummed double-stops deadlock (regression found by the owner
+  in Simulate, fixed 2026-12-19, covered by the interleaved-strum case
+  in the engine smoke test).
 - A shape completes when every position is green; only then does the
   engine advance. Picking strings one at a time is the expected way to
   play, which means double-stops and even full chords work with a

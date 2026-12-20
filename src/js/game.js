@@ -180,10 +180,16 @@ export class Game {
           pos.hit = true;
           pos.holding = false;
         }
-      } else if (pos.holding) {
-        pos.holding = false; // wavered off the pitch: hold restarts
-        anyWrong = true;
       } else {
+        // Out of tune for this position. Reset the hold ONLY on a near
+        // miss (same string played sloppily, within a whole tone). A far
+        // pitch is another string of the shape ringing, or a different
+        // note entirely: it must not cancel this string's hold, or
+        // strummed shapes can never complete (regression: dots stuck
+        // blue, sim re-strumming forever).
+        if (pos.holding && Math.abs(centsOff) < 200) {
+          pos.holding = false; // wavered off the pitch: hold restarts
+        }
         anyWrong = true;
       }
     }
