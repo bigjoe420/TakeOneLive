@@ -96,12 +96,13 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   background: #0f1115;
   border: 1px solid #374151;
   border-radius: 6px;
-  padding: 4px 10px;
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 0.85rem;
+  padding: 3px 6px;
+  display: inline-flex;
+  align-items: center;
   color: var(--muted);
 }
-.tab-chip.current { border-color: var(--accent); color: var(--text); font-weight: bold; }
+.tab-chip.current { border-color: var(--accent); }
+.shape-icon { display: block; }
 
 .scoreboard {
   display: flex;

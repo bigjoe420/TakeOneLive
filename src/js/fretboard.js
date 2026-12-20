@@ -181,15 +181,49 @@ export class Fretboard {
     this.dotEls = [];
   }
 
-  // Tab strip: show the next few shapes as "string:fret" chips.
+  // Upcoming strip: the next few shapes as tiny fretboard pictures, left
+  // to right, so a beginner can glance ahead without reading tab notation.
   renderTab(song, index) {
     this.tabEl.innerHTML = '';
+    const maxFret = Math.max(1, this.frets);
     const upcoming = song.steps.slice(index, index + 6);
     upcoming.forEach((s, i) => {
       const chip = document.createElement('span');
       chip.className = 'tab-chip' + (i === 0 ? ' current' : '');
-      chip.textContent = s.positions.map((p) => `${p.string}:${p.fret}`).join(' + ');
+      chip.title = i === 0 ? 'play this now' : 'up next';
+      chip.appendChild(this._shapeIcon(s.positions, maxFret));
       this.tabEl.appendChild(chip);
     });
+  }
+
+  // A mini 6-string diagram with dots where the fingers go. Same string
+  // order as the big board (high e on top), fret number optional inside.
+  _shapeIcon(positions, maxFret) {
+    const W = 72, H = 44, pad = 7;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('width', W);
+    svg.setAttribute('height', H);
+    svg.classList.add('shape-icon');
+
+    for (let s = 1; s <= 6; s++) {
+      const y = pad + ((s - 1) / 5) * (H - 2 * pad);
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', pad); line.setAttribute('x2', W - pad);
+      line.setAttribute('y1', y); line.setAttribute('y2', y);
+      line.setAttribute('stroke', '#4b5563');
+      line.setAttribute('stroke-width', s === 1 ? 1.4 : 1);
+      svg.appendChild(line);
+    }
+    for (const p of positions) {
+      const y = pad + ((p.string - 1) / 5) * (H - 2 * pad);
+      const x = p.fret === 0 ? pad - 2 : pad + (p.fret / maxFret) * (W - 2 * pad);
+      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      dot.setAttribute('cx', x); dot.setAttribute('cy', y);
+      dot.setAttribute('r', 4.5);
+      dot.setAttribute('fill', DOT_COLORS.hit);
+      svg.appendChild(dot);
+    }
+    return svg;
   }
 }
