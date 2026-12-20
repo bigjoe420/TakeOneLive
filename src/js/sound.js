@@ -74,7 +74,7 @@ export class SoundEngine {
     src.start();
   }
 
-  _pluckInner(freq, delayMs = 0, velocity = 0.5, decayTauS = 0.22) {
+  _pluckInner(freq, delayMs = 0, velocity = 0.5, decayTauS = 0.6) {
     if (!this.ensure()) return;
     const sr = this.ctx.sampleRate;
     const nSamples = Math.floor(sr * PLUCK_DURATION_S);
@@ -105,14 +105,19 @@ export class SoundEngine {
     src.buffer = buffer;
 
     // Gentle lowpass takes the digital edge off; a short attack avoids
-    // a click at the start of the burst.
+    // a click at the start of the burst. The cutoff keeps plenty of
+    // harmonics: small laptop speakers cannot reproduce a low E
+    // fundamental (~82 Hz), so the harmonics are what carry the pitch.
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = Math.min(6000, freq * 8);
+    filter.frequency.value = Math.min(9000, Math.max(2500, freq * 24));
 
     const gain = this.ctx.createGain();
     const t0 = this.ctx.currentTime + delayMs / 1000;
-    const peak = Math.min(0.8, 0.15 + velocity * 0.45);
+    // Extra level for low notes: their fundamental sits below what small
+    // speakers can reproduce, so they need more push to sound even.
+    const lowBoost = freq < 200 ? 1.3 : 1.0;
+    const peak = Math.min(0.9, (0.2 + velocity * 0.5) * lowBoost);
     gain.gain.setValueAtTime(0, t0);
     gain.gain.linearRampToValueAtTime(peak, t0 + 0.005);
 

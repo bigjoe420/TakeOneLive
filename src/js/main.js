@@ -13,7 +13,7 @@ import { SoundEngine } from './sound.js';
 // Bump on every change. Shown in the footer so "still the same" is
 // instantly diagnosable: if the stamp is old, the browser served
 // cached modules and needs a hard reload.
-export const BUILD = '2026-12-20-003';
+export const BUILD = '2026-12-20-004';
 
 const $ = (id) => document.getElementById(id);
 
@@ -50,7 +50,7 @@ const game = new Game({
       // Reward: sound the notes the player just fretted (sim already plucks via its own onPluck).
       const shape = game._shape; // still the completed shape here, _advance has not run yet
       if (shape) {
-        shape.forEach((p, i) => sound.pluck(p.freq, i * 15, 0.45));
+        shape.forEach((p, i) => sound.pluck(p.freq, i * 15, 0.45, 0.22)); // fast decay: echo gone before mic un-mutes
         audio.muteUntil = performance.now() + 500; // speaker echo cannot answer the next shape
       }
     }
