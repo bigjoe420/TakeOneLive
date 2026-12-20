@@ -78,7 +78,7 @@ window.__takeoneDiag = () => ({
   build: BUILD,
   audioState: sound.state,
   plucks: window.__pluckCount || 0,
-  lastPluckRMS: window.__lastPluckRMS || null,
+  lastPluckPeak: window.__lastPluckPeak || null,
   pluckError: window.__pluckError || null,
   sim: els.simulate.checked,
   song: els.song.value,

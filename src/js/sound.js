@@ -104,18 +104,17 @@ export class SoundEngine {
       out[i] = cur * Math.exp(-i / decaySamples);
     }
 
-    // Normalize to a target RMS. A decaying string averages very low
-    // (measured ~0.013), which left plucks ~20 dB under the percussion
-    // ticks no matter what the gain node said. Normalizing makes the
-    // velocity parameter behave predictably.
-    let sumSq = 0;
-    for (let i = 0; i < nSamples; i++) sumSq += out[i] * out[i];
-    const rms = Math.sqrt(sumSq / nSamples);
-    if (rms > 1e-6) {
-      const scale = 0.2 / rms;
+    // Normalize to a target PEAK of 0.85. A decaying string averages very
+    // low (raw RMS ~0.013), which left plucks ~20 dB under the percussion
+    // ticks no matter what the gain node said. Peak normalization (not
+    // RMS: that would clip at 6x) makes velocity behave predictably.
+    let peak = 0;
+    for (let i = 0; i < nSamples; i++) { const a = Math.abs(out[i]); if (a > peak) peak = a; }
+    if (peak > 1e-6) {
+      const scale = 0.85 / peak;
       for (let i = 0; i < nSamples; i++) out[i] *= scale;
     }
-    if (typeof window !== 'undefined') window.__lastPluckRMS = rms;
+    if (typeof window !== 'undefined') window.__lastPluckPeak = peak;
 
     const src = this.ctx.createBufferSource();
     src.buffer = buffer;
@@ -133,9 +132,9 @@ export class SoundEngine {
     // Extra level for low notes: their fundamental sits below what small
     // speakers can reproduce, so they need more push to sound even.
     const lowBoost = freq < 200 ? 1.3 : 1.0;
-    const peak = Math.min(0.9, (0.2 + velocity * 0.5) * lowBoost);
+    const envPeak = Math.min(0.9, (0.2 + velocity * 0.5) * lowBoost);
     gain.gain.setValueAtTime(0, t0);
-    gain.gain.linearRampToValueAtTime(peak, t0 + 0.005);
+    gain.gain.linearRampToValueAtTime(envPeak, t0 + 0.005);
 
     src.connect(filter);
     filter.connect(gain);
