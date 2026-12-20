@@ -13,7 +13,7 @@ import { SoundEngine } from './sound.js';
 // Bump on every change. Shown in the footer so "still the same" is
 // instantly diagnosable: if the stamp is old, the browser served
 // cached modules and needs a hard reload.
-export const BUILD = '2026-12-20-006';
+export const BUILD = '2026-12-20-007';
 
 const $ = (id) => document.getElementById(id);
 
@@ -190,6 +190,17 @@ function stopGame() {
 function wireEvents() {
   els.start.addEventListener('click', startGame);
   els.stop.addEventListener('click', stopGame);
+  document.getElementById('test-sound-btn').addEventListener('click', () => {
+    sound.ensure(); // trusted click: unlocks/resumes the audio context
+    // Three bright rising notes (E4 G4 B4). Any speaker can reproduce
+    // these. If you cannot hear them, the problem is the browser or the
+    // device, not the pluck tone.
+    sound.pluck(329.63, 0, 0.9, 0.8);
+    sound.pluck(392.0, 220, 0.9, 0.8);
+    sound.pluck(493.88, 440, 0.9, 0.8);
+    const st = sound.state;
+    setStatus(`Sound check: three rising notes should have played. Audio context: ${st}.`, st === 'running' ? 'ok' : 'error');
+  });
   els.song.addEventListener('change', () => {
     stopGame();
     loadSelectedSong();
