@@ -1,17 +1,22 @@
-// Sound output for Simulate mode: Karplus-Strong plucked-string synthesis,
-// so the demo sounds like a picked guitar, not a synth beep. A noise burst
-// circulates in a tuned feedback loop with a damping lowpass; the string
-// length sets the pitch and the feedback decay sets the note length.
-// Web Audio only, no audio files.
+// Sound output. Notes are played from RECORDED guitar samples
+// (assets/samples/guitar/, one MP3 per MIDI note, from FluidR3_GM,
+// CC BY 3.0, via midi-js-soundfonts). Real recordings are what every
+// music game uses; a synthesized approximation never sounds like music.
 //
-// Real-play mode stays silent by design: a target preview through
-// speakers would leak into the microphone and trigger false hits.
+// The Karplus-Strong synth below is only a fallback while samples load
+// (and documents the experiment: per-sample damping made low notes die in
+// ~30 ms, which is why early builds sounded like taps).
+//
+// Real-play hit feedback also gets unpitched percussion (mic-safe: MPM
+// returns null on noise, so it can never false-trigger a note).
 
 const PLUCK_DURATION_S = 1.8;
 
 export class SoundEngine {
   constructor() {
     this.ctx = null;
+    this._samples = new Map(); // midiNumber -> AudioBuffer (once decoded)
+    this._loading = new Set(); // midis currently being fetched
   }
 
   // Call from a user gesture (Start button) so autoplay policy is satisfied.
@@ -30,16 +35,67 @@ export class SoundEngine {
     return this.ctx ? this.ctx.state : 'unavailable';
   }
 
-  // One plucked note. Renders the K-S string into a buffer per pluck;
-  // velocity 0..1 scales loudness. Never throws: audio is decorative and
-  // must not break the game loop.
-  pluck(freq, delayMs = 0, velocity = 0.5, decayTauS = 0.6) {
+  // One plucked note. Plays the recorded sample for the nearest MIDI note;
+  // falls back to the K-S synth while the sample loads. velocity 0..1
+  // scales loudness; releaseTauS > 0 shapes a fast release (real-play
+  // rewards, so speaker echo dies before the mic un-mutes).
+  // Never throws: audio is decorative and must not break the game loop.
+  pluck(freq, delayMs = 0, velocity = 0.5, releaseTauS = 0) {
     try {
       if (typeof window !== 'undefined') window.__pluckCount = (window.__pluckCount || 0) + 1;
-      this._pluckInner(freq, delayMs, velocity, decayTauS);
+      this._pluckSample(freq, delayMs, velocity, releaseTauS);
     } catch (e) {
       if (typeof window !== 'undefined') window.__pluckError = String((e && e.message) || e);
     }
+  }
+
+  static freqToMidi(freq) {
+    return Math.round(69 + 12 * Math.log2(freq / 440));
+  }
+
+  // Fetch + decode a note's MP3. Fire-and-forget: pluck() keeps using the
+  // synth until the sample is ready, so gameplay never blocks on the network.
+  _loadSample(midi) {
+    if (this._samples.has(midi) || this._loading.has(midi) || !this.ctx) return;
+    this._loading.add(midi);
+    fetch(`assets/samples/guitar/${midi}.mp3`)
+      .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+      .then((ab) => this.ctx.decodeAudioData(ab))
+      .then((buf) => { this._samples.set(midi, buf); this._loading.delete(midi); })
+      .catch(() => this._loading.delete(midi));
+  }
+
+  _pluckSample(freq, delayMs, velocity, releaseTauS) {
+    if (!this.ensure()) return;
+    const midi = SoundEngine.freqToMidi(freq);
+    const buf = this._samples.get(midi);
+    if (!buf) {
+      this._loadSample(midi);
+      this._pluckInner(freq, delayMs, velocity, 0.6); // synth fallback
+      return;
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const gain = this.ctx.createGain();
+    const t0 = this.ctx.currentTime + delayMs / 1000;
+    const peak = Math.min(0.9, 0.25 + velocity * 0.55);
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(peak, t0 + 0.005);
+    if (releaseTauS > 0) {
+      // Fast exponential release keeps the reward short: its echo is gone
+      // before the mic un-mutes (feedback safety).
+      gain.gain.setTargetAtTime(0, t0 + 0.04, releaseTauS / 3);
+    }
+    src.connect(gain);
+    gain.connect(this.ctx.destination);
+    src.start(t0);
+    if (typeof window !== 'undefined') window.__samplePlucks = (window.__samplePlucks || 0) + 1;
+  }
+
+  // Warm the sample cache for a set of frequencies (fire-and-forget).
+  preload(freqs) {
+    if (!this.ensure()) return;
+    for (const f of freqs) this._loadSample(SoundEngine.freqToMidi(f));
   }
 
   // Real-play hit feedback: a short NOISE burst, deliberately unpitched.

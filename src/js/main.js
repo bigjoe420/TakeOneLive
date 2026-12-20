@@ -6,14 +6,14 @@ import { Fretboard } from './fretboard.js';
 import { Game } from './game.js';
 import { SONGS, getSong, validateSong, songMaxFret } from './songs.js';
 import { Simulator } from './simulate.js';
-import { freqToNote } from './notes.js';
+import { freqToNote, stringFretToFreq } from './notes.js';
 import { burstAtPoints, stageFlash, setStreakHeat, comboBanner, completeBanner } from './fx.js';
 import { SoundEngine } from './sound.js';
 
 // Bump on every change. Shown in the footer so "still the same" is
 // instantly diagnosable: if the stamp is old, the browser served
 // cached modules and needs a hard reload.
-export const BUILD = '2026-12-20-007';
+export const BUILD = '2026-12-20-008';
 
 const $ = (id) => document.getElementById(id);
 
@@ -78,6 +78,8 @@ window.__takeoneDiag = () => ({
   build: BUILD,
   audioState: sound.state,
   plucks: window.__pluckCount || 0,
+  samplePlucks: window.__samplePlucks || 0,
+  samplesLoaded: sound._samples.size,
   lastPluckPeak: window.__lastPluckPeak || null,
   pluckError: window.__pluckError || null,
   sim: els.simulate.checked,
@@ -176,6 +178,9 @@ async function startGame() {
 
   game.start(els.mode.value);
   if (els.simulate.checked) simulator.start();
+  // Warm the recorded-note samples for this song so the first plucks are
+  // real recordings, not the synth fallback.
+  sound.preload(song.steps.flatMap((s) => s.positions.map((p) => stringFretToFreq(p.string, p.fret))));
 }
 
 function stopGame() {
@@ -192,6 +197,7 @@ function wireEvents() {
   els.stop.addEventListener('click', stopGame);
   document.getElementById('test-sound-btn').addEventListener('click', () => {
     sound.ensure(); // trusted click: unlocks/resumes the audio context
+    sound.preload([329.63, 392.0, 493.88]); // warm these samples too
     // Three bright rising notes (E4 G4 B4). Any speaker can reproduce
     // these. If you cannot hear them, the problem is the browser or the
     // device, not the pluck tone.
