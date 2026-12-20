@@ -39,6 +39,41 @@ export class SoundEngine {
     } catch { /* audio unavailable or suspended: stay silent */ }
   }
 
+  // Real-play hit feedback: a short NOISE burst, deliberately unpitched.
+  // MPM ignores noise (returns null), so this can play through speakers
+  // without ever false-triggering a note, unlike a pitched pluck.
+  // intensity 0..1: small tick per string, bigger smash per shape.
+  percussion(intensity = 0.4) {
+    try {
+      this._percussionInner(intensity);
+    } catch { /* audio must never break play */ }
+  }
+
+  _percussionInner(intensity = 0.4) {
+    if (!this.ensure()) return;
+    const sr = this.ctx.sampleRate;
+    const dur = 0.05 + intensity * 0.1;
+    const n = Math.floor(sr * dur);
+    const buffer = this.ctx.createBuffer(1, n, sr);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < n; i++) {
+      const decay = 1 - i / n;
+      data[i] = (Math.random() * 2 - 1) * decay * decay;
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1500 + intensity * 1500;
+    filter.Q.value = 1.2;
+    const gain = this.ctx.createGain();
+    gain.gain.value = Math.min(0.5, 0.1 + intensity * 0.35);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    src.start();
+  }
+
   _pluckInner(freq, delayMs = 0, velocity = 0.5) {
     if (!this.ensure()) return;
     const sr = this.ctx.sampleRate;

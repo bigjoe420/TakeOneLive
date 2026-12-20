@@ -13,7 +13,7 @@ import { SoundEngine } from './sound.js';
 // Bump on every change. Shown in the footer so "still the same" is
 // instantly diagnosable: if the stamp is old, the browser served
 // cached modules and needs a hard reload.
-export const BUILD = '2026-12-20-001';
+export const BUILD = '2026-12-20-002';
 
 const $ = (id) => document.getElementById(id);
 
@@ -39,12 +39,14 @@ const game = new Game({
       if (p.hit) {
         fretboard.markStringHit(p.string);
         burstAtPoints(fretboard.dotCenters(p.string), 6, 50); // small per-string pop
+        sound.percussion(0.35); // per-string tick
       }
     }
   },
   onAdvance: () => {
     const centers = fretboard.dotCenters(); // capture before the dots detonate
     fretboard.explodeDots();
+    sound.percussion(1.0); // the smash
     burstAtPoints(centers, 18, 150); // the big explosion
     stageFlash();
     setStreakHeat(game.streak);
@@ -140,6 +142,7 @@ async function startGame() {
   } else {
     setStatus('Requesting microphone...');
     try {
+      sound.ensure(); // gesture context for hit percussion
       await audio.start(els.device.value || null);
       setStatus('Listening. Fret the dots and pick each string until every dot is green.', 'ok');
     } catch (err) {

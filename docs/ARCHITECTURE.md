@@ -136,8 +136,11 @@ seed songs' expected shapes, so bad content cannot ship.
   clean migration.
 - Tauri wrapper: the app is static files; wrapping is packaging work,
   not architecture work.
-- Backing tracks and metronome audio, and any target-preview sound in
-  real-play mode: real-play stays silent-by-design because speaker audio
-  feeds back into the microphone and causes false hits. Simulate mode
-  plucks each note through a small Web Audio synth (src/js/sound.js);
-  that is safe because the mic is off.
+- Backing tracks and metronome audio, and any PITCHED target-preview in
+  real-play mode: pitched speaker audio feeds back into the microphone
+  and causes false hits (a repeated shape would hear its own preview and
+  auto-complete). What real play DOES get is unpitched percussion
+  (src/js/sound.js): a tick per string hit, a smash per shape. MPM returns
+  null on noise, so percussion can never false-trigger a note. Simulate
+  mode plucks each note through Karplus-Strong synthesis; safe because
+  the mic is off.
