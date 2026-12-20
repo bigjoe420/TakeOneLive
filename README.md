@@ -46,10 +46,12 @@ and hear the full game loop, scoring, and unlocks end to end.
   that stays in open position gets the compact 0-12 board; a song that
   climbs shows the full board out to its highest fret (up to 17) the
   whole time. No zooming, no jumping, the whole neck is always visible.
-- **The thrill:** every string you hit pops sparks off its dot, every
-  completed shape flashes the stage, your combo warms the whole screen
-  (and turns the streak counter orange, then red), milestones shout
-  banners, and a finished song gets the full celebration.
+- **The thrill:** every string you hit pops its dot green, and every
+  completed shape detonates: the dots swell huge, explode into a burst
+  of sparks, and flash the stage before the next shape arrives. Your
+  combo warms the whole screen (streak counter turns orange, then red),
+  milestones shout banners, and a finished song gets the full
+  celebration.
 
 ## Song library and progression
 

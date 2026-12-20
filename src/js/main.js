@@ -33,13 +33,14 @@ const game = new Game({
     for (const p of shape) {
       if (p.hit) {
         fretboard.markStringHit(p.string);
-        burstAtPoints(fretboard.dotCenters(p.string), 6); // small per-string pop
+        burstAtPoints(fretboard.dotCenters(p.string), 6, 50); // small per-string pop
       }
     }
   },
   onAdvance: () => {
-    fretboard.flashHit();
-    burstAtPoints(fretboard.dotCenters());
+    const centers = fretboard.dotCenters(); // capture before the dots detonate
+    fretboard.explodeDots();
+    burstAtPoints(centers, 18, 150); // the big explosion
     stageFlash();
     setStreakHeat(game.streak);
     comboBanner(game.streak);

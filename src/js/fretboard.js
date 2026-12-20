@@ -134,11 +134,31 @@ export class Fretboard {
     }
   }
 
-  // Flip the dot on `string` to its hit state (game.onShapeUpdate).
+  // Flip the dot on `string` green with a small pop (per-string feedback).
   markStringHit(string) {
     for (const el of this.dotEls || []) {
-      if (el.dataset.string === String(string)) el.setAttribute('fill', DOT_COLORS.hit);
+      if (el.dataset.string === String(string) && el.tagName === 'circle') {
+        el.setAttribute('fill', DOT_COLORS.hit);
+        el.dataset.hit = '1';
+        el.classList.add('pop');
+        setTimeout(() => el.classList?.remove('pop'), 250);
+      }
     }
+  }
+
+  // The smash moment: every dot swells and explodes, then is cleared.
+  explodeDots() {
+    for (const el of this.dotEls || []) {
+      if (el.tagName === 'circle') {
+        el.setAttribute('fill', DOT_COLORS.hit);
+        el.classList.add('explode');
+      } else {
+        el.setAttribute('opacity', '0'); // fret numbers fade with the blast
+      }
+    }
+    const els = this.dotEls;
+    setTimeout(() => { for (const el of els) el.remove(); }, 480);
+    this.dotEls = [];
   }
 
   // Screen coordinates of the current shape's dots, for the FX layer.
@@ -151,17 +171,6 @@ export class Fretboard {
       pts.push({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
     }
     return pts;
-  }
-
-  // All dots green + pop animation, called when the shape completes.
-  flashHit() {
-    for (const el of this.dotEls || []) {
-      if (el.tagName === 'circle') {
-        el.setAttribute('fill', DOT_COLORS.hit);
-        el.classList.add('pop');
-        setTimeout(() => el.classList.remove('pop'), 250);
-      }
-    }
   }
 
   // Brief wrong-note signal: flash all dots red without clearing hits.

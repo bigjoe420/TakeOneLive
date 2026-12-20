@@ -6,14 +6,14 @@
 
 const SPARK_COLORS = ['#22c55e', '#3b82f6', '#fbbf24', '#a78bfa', '#f472b6'];
 
-export function burstAt(x, y, count = 12) {
+export function burstAt(x, y, count = 12, spread = 90) {
   const layer = document.getElementById('fx-layer');
   if (!layer) return;
   for (let i = 0; i < count; i++) {
     const s = document.createElement('div');
     s.className = 'spark';
     const angle = (Math.PI * 2 * i) / count + Math.random() * 0.6;
-    const dist = 60 + Math.random() * 90;
+    const dist = spread * 0.7 + Math.random() * spread;
     s.style.left = `${x}px`;
     s.style.top = `${y}px`;
     s.style.background = SPARK_COLORS[i % SPARK_COLORS.length];
@@ -24,8 +24,8 @@ export function burstAt(x, y, count = 12) {
   }
 }
 
-export function burstAtPoints(points, count = 12) {
-  for (const { x, y } of points) burstAt(x, y, count);
+export function burstAtPoints(points, count = 12, spread = 90) {
+  for (const { x, y } of points) burstAt(x, y, count, spread);
 }
 
 export function stageFlash() {

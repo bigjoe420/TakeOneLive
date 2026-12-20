@@ -12,14 +12,16 @@ import { stringFretToFreq } from './notes.js';
 export const CENT_TOLERANCE = 30;      // ± cents accepted as "in tune"
 export const HOLD_MS = 100;            // stability hold against pick scrapes
 export const TEMPO_STEPS = [40, 60, 80, 100];
+export const HIT_CELEBRATION_MS = 400; // linger on the smashed shape before advancing
 
 const BEST_KEY = 'takeone.best.v1';
 const UNLOCK_KEY = 'takeone.unlocks.v1';
 
 export class Game {
-  constructor({ onTarget, onShapeUpdate, onAdvance, onScore, onState, onUnlock }) {
+  constructor({ onTarget, onShapeUpdate, onAdvance, onScore, onState, onUnlock, celebrationMs = HIT_CELEBRATION_MS }) {
     this.onTarget = onTarget;         // (step, index) => void
     this.onShapeUpdate = onShapeUpdate; // (shape) => void, per-position hits
+    this._celebrationMs = celebrationMs;
     this.onScore = onScore;       // (scoreboard) => void
     this.onState = onState;       // ('idle'|'wait'|'tempo'|'done') => void
     this.onUnlock = onUnlock;     // (songId, tier) => void
@@ -45,6 +47,7 @@ export class Game {
     this._songStart = 0;
     this._tempoWindow = null;
     this._wrongFlashAt = 0;
+    this._advancing = false;
     this.lastResult = null;
   }
 
@@ -165,6 +168,7 @@ export class Game {
   // positions are hit.
   handlePitch(detection, now = performance.now()) {
     if (this._state === 'idle' || this._state === 'done' || !this._shape) return;
+    if (this._advancing) return; // celebrating the previous hit; input ignored
 
     let anyInTune = false;
     let anyWrong = false;
@@ -216,7 +220,20 @@ export class Game {
     this._addScore(100 * step.positions.length, timingMs);
     this.onScore?.(this.scoreboard());
     this.onAdvance?.(step, { timingMs }, this.index);
-    this._advance();
+    // Celebrate before advancing: the hit moment (dots explode, sparks,
+    // flash) must be visible before the next shape replaces the dots.
+    // celebrationMs <= 0 advances synchronously (engine tests).
+    this._advancing = true;
+    if (this._celebrationMs <= 0) {
+      this._advancing = false;
+      this._advance();
+      return;
+    }
+    setTimeout(() => {
+      this._advancing = false;
+      if (this._state === 'idle' || this._state === 'done') return;
+      this._advance();
+    }, this._celebrationMs);
   }
 
   // Tempo Mode beat check: if the beat window passed with no completion,

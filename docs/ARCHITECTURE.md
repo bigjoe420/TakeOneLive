@@ -48,10 +48,13 @@ they see.
   hold, or strummed double-stops deadlock (regression found by the owner
   in Simulate, fixed 2026-12-19, covered by the interleaved-strum case
   in the engine smoke test).
-- A shape completes when every position is green; only then does the
-  engine advance. Picking strings one at a time is the expected way to
-  play, which means double-stops and even full chords work with a
-  monophonic detector: each string is heard on its own.
+- A shape completes when every position is green. The engine then holds
+  a celebration beat (HIT_CELEBRATION_MS, default 400 ms, injectable
+  for tests) before advancing: the dots swell and detonate, sparks fly,
+  and the stage flashes, so the hit moment is always visible. Input is
+  ignored during the celebration. Picking strings one at a time is the
+  expected way to play, which means double-stops and even full chords
+  work with a monophonic detector: each string is heard on its own.
 - What does NOT work yet: strumming all strings of a shape at once. A
   monophonic detector hears only the dominant pitch, so one dot greens
   and the rest stay waiting. Polyphonic (chroma/multi-f0) detection is
