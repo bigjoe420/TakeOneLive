@@ -8,6 +8,7 @@ import { SONGS, getSong, validateSong, songMaxFret } from './songs.js';
 import { Simulator } from './simulate.js';
 import { freqToNote } from './notes.js';
 import { burstAtPoints, stageFlash, setStreakHeat, comboBanner, completeBanner } from './fx.js';
+import { SoundEngine } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -52,7 +53,8 @@ const game = new Game({
   },
 });
 game.onWrong = () => { fretboard.flashWrong(); };
-const simulator = new Simulator(game);
+const sound = new SoundEngine();
+const simulator = new Simulator(game, (freq) => sound.pluck(freq));
 
 function setStatus(msg, kind = '') {
   els.status.textContent = msg;
@@ -126,7 +128,8 @@ async function startGame() {
   game.tempo = Number(els.tempo.value);
 
   if (els.simulate.checked) {
-    setStatus('Simulate mode: no microphone needed. Watch the loop run.', 'ok');
+    sound.ensure(); // created inside the Start click, so autoplay policy is satisfied
+    setStatus('Simulate mode: no microphone needed. Watch and listen to the loop run.', 'ok');
   } else {
     setStatus('Requesting microphone...');
     try {

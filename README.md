@@ -22,8 +22,8 @@ instead with `python -m http.server 8080` and open
 `http://localhost:8080`.
 
 No guitar handy? Check **Simulate** before pressing Start and the app
-plays the correct notes itself, so you can see the full game loop,
-scoring, and unlocks end to end.
+plays the correct notes itself with a built-in synth, so you can see
+and hear the full game loop, scoring, and unlocks end to end.
 
 ## How it works
 

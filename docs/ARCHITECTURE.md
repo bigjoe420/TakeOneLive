@@ -127,5 +127,8 @@ seed songs' expected shapes, so bad content cannot ship.
   clean migration.
 - Tauri wrapper: the app is static files; wrapping is packaging work,
   not architecture work.
-- Backing tracks and metronome audio: keep the MVP silent-by-design so
-  the detector only ever hears the player.
+- Backing tracks and metronome audio, and any target-preview sound in
+  real-play mode: real-play stays silent-by-design because speaker audio
+  feeds back into the microphone and causes false hits. Simulate mode
+  plucks each note through a small Web Audio synth (src/js/sound.js);
+  that is safe because the mic is off.

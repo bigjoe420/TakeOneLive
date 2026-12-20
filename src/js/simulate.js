@@ -7,8 +7,9 @@
 // jitter.
 
 export class Simulator {
-  constructor(game) {
+  constructor(game, onPluck = null) {
     this.game = game;
+    this.onPluck = onPluck; // (freq) => void, sounds each simulated note
     this.active = false;
     this._timer = null;
   }
@@ -52,6 +53,7 @@ export class Simulator {
     const target = shape?.find((p) => p.string === pos.string && p.fret === pos.fret);
     const freq = target ? target.freq : null;
     if (freq === null) { this._playPositions(positions, i + 1); return; }
+    this.onPluck?.(freq);
     this.game.handlePitch({ freq, clarity: 0.95 });
     this._timer = setTimeout(() => {
       if (!this.active) return;
