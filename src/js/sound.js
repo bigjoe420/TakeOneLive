@@ -104,6 +104,19 @@ export class SoundEngine {
       out[i] = cur * Math.exp(-i / decaySamples);
     }
 
+    // Normalize to a target RMS. A decaying string averages very low
+    // (measured ~0.013), which left plucks ~20 dB under the percussion
+    // ticks no matter what the gain node said. Normalizing makes the
+    // velocity parameter behave predictably.
+    let sumSq = 0;
+    for (let i = 0; i < nSamples; i++) sumSq += out[i] * out[i];
+    const rms = Math.sqrt(sumSq / nSamples);
+    if (rms > 1e-6) {
+      const scale = 0.2 / rms;
+      for (let i = 0; i < nSamples; i++) out[i] *= scale;
+    }
+    if (typeof window !== 'undefined') window.__lastPluckRMS = rms;
+
     const src = this.ctx.createBufferSource();
     src.buffer = buffer;
 

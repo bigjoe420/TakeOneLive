@@ -13,7 +13,7 @@ import { SoundEngine } from './sound.js';
 // Bump on every change. Shown in the footer so "still the same" is
 // instantly diagnosable: if the stamp is old, the browser served
 // cached modules and needs a hard reload.
-export const BUILD = '2026-12-20-005';
+export const BUILD = '2026-12-20-006';
 
 const $ = (id) => document.getElementById(id);
 
@@ -78,6 +78,7 @@ window.__takeoneDiag = () => ({
   build: BUILD,
   audioState: sound.state,
   plucks: window.__pluckCount || 0,
+  lastPluckRMS: window.__lastPluckRMS || null,
   pluckError: window.__pluckError || null,
   sim: els.simulate.checked,
   song: els.song.value,
