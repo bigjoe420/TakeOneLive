@@ -22,8 +22,10 @@ instead with `python -m http.server 8080` and open
 `http://localhost:8080`.
 
 No guitar handy? Check **Simulate** before pressing Start and the app
-plays the correct notes itself with a built-in synth, so you can see
-and hear the full game loop, scoring, and unlocks end to end.
+plays the correct notes itself, so you can see and hear the full game
+loop, scoring, and unlocks end to end. A **Test sound** button plays a
+three-note chime to check your audio, and the **Tone** selector switches
+the instrument voice (overdriven electric, acoustic steel).
 
 ## How it works
 
@@ -90,14 +92,35 @@ node tests/core.test.mjs
 Songs are plain data in `src/js/songs.js`:
 
 ```js
-{ id, title, bpm, notes: [ { beat, string, fret, note } ] }
+{ id, title, bpm, level, steps: [ { beat, positions: [ { string, fret } ] } ] }
 ```
 
 `string` is 1 (high e) through 6 (low E). `beat` is quarter notes from
-the start. Two songs ship: a Jingle Bell Rock verse melody in the key of
-D, and an A minor pentatonic drill. Content validation (including a
-check that every written note matches real string/fret geometry) runs
-in the test suite, so a bad song fails CI instead of confusing a player.
+the start; a step with several positions is a shape (double-stop or
+power chord) played one string at a time. Six songs ship across two
+levels. Content validation (including a check that every written shape
+matches real string/fret geometry) runs in the test suite, so a bad
+song fails CI instead of confusing a player.
+
+## Sound
+
+Note audio is real recordings: one MP3 per note from the FluidR3_GM
+soundfont (overdriven electric and acoustic steel guitars), served
+locally from `assets/samples/`, with the Karplus-Strong synth in
+`src/js/sound.js` as a load-time fallback only. Real-play hit feedback
+adds unpitched percussion, which the pitch detector provably ignores
+(MPM returns null on noise), so it can play through speakers without
+ever false-triggering a note. Pitched rewards after a completed shape
+mute the mic for 500 ms so speaker echo cannot answer the next shape.
+
+## Licenses and attribution
+
+Guitar samples are generated from FluidR3_GM (c) Frank Wen / Werner
+Schweer, released under Creative Commons Attribution 3.0
+(https://creativecommons.org/licenses/by/3.0/us/), distributed via
+midi-js-soundfonts by Benjamin Gleitzman. Attribution files ship in
+each `assets/samples/<instrument>/` folder. Application code is MIT
+(see LICENSE).
 
 ## Browser support
 
