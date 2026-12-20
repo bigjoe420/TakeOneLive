@@ -91,11 +91,10 @@ at the neck. The target dot is a circle on the exact string/fret with a
 note name + finger cue label; the tab strip under the board shows the
 next six notes as `string:fret` chips.
 
-Viewport zoom: the default view covers frets 0-17. When a target note
-sits at fret 10 or higher, the board rebuilds as a magnified window
-(frets 7-17, roughly 1.7x wider frets) and snaps back when the phrase
-returns below the threshold. Songs are free to use the whole neck; the
-UI is not.
+Board fitting (owner ruling 2026-12-19): one static board per song,
+built when the song loads. The span is fret 0 to the song's highest
+fret, with a 12-fret floor and a 17-fret cap. No mid-song zooming or
+rebuilding: a high song shows the whole long board for its entire run.
 
 ## Simulate mode
 

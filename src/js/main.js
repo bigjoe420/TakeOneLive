@@ -4,7 +4,7 @@
 import { AudioInput } from './audio-input.js';
 import { Fretboard } from './fretboard.js';
 import { Game } from './game.js';
-import { SONGS, getSong, validateSong } from './songs.js';
+import { SONGS, getSong, validateSong, songMaxFret } from './songs.js';
 import { Simulator } from './simulate.js';
 import { freqToNote } from './notes.js';
 import { burstAtPoints, stageFlash, setStreakHeat, comboBanner, completeBanner } from './fx.js';
@@ -102,6 +102,13 @@ async function populateDevices() {
   }
 }
 
+function loadSelectedSong() {
+  const song = getSong(els.song.value);
+  game.loadSong(song);
+  fretboard.setRange(songMaxFret(song)); // one static board, fitted to the song
+  renderBest();
+}
+
 function populateSongs() {
   els.song.innerHTML = '';
   for (const s of SONGS) {
@@ -109,8 +116,7 @@ function populateSongs() {
     opt.value = s.id; opt.textContent = s.title;
     els.song.appendChild(opt);
   }
-  game.loadSong(getSong(els.song.value));
-  renderBest();
+  loadSelectedSong();
 }
 
 async function startGame() {
@@ -153,8 +159,7 @@ function wireEvents() {
   els.stop.addEventListener('click', stopGame);
   els.song.addEventListener('change', () => {
     stopGame();
-    game.loadSong(getSong(els.song.value));
-    renderBest();
+    loadSelectedSong();
     setStatus('Song loaded. Press Start.');
   });
   els.tempo.addEventListener('input', () => {

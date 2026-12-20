@@ -2,18 +2,17 @@
 // highlight states. Strings are drawn high e on top, like a tab staff you
 // look down at.
 //
-// Viewports: the default view shows frets 0-17. When a target note lands
-// at fret ZOOM_THRESHOLD or higher, the board rebuilds as a magnified
-// window (ZOOM_LO..17) so high-position notes stay big and readable.
-// The window snaps back when the phrase returns below the threshold.
+// One board per song, fitted once at load (owner ruling 2026-12-19): the
+// board spans fret 0 to the song's highest fret (minimum 12) and never
+// changes mid-song. A song that climbs shows the whole long board the
+// whole time; a song that stays home shows the compact one.
 
 import { fretFraction } from './notes.js';
 
-const FRETS = 17;
+const MAX_FRETS = 17;
+const MIN_FRETS = 12;
 const INLAY_FRETS = [3, 5, 7, 9, 15];
 const OPEN_LABELS = ['e', 'B', 'G', 'D', 'A', 'E']; // top to bottom
-const ZOOM_THRESHOLD = 10; // target at fret >= this -> magnified window
-const ZOOM_LO = 7;         // window shows frets ZOOM_LO..FRETS
 
 export const DOT_COLORS = {
   idle: '#3b82f6',      // waiting for the note
@@ -26,8 +25,17 @@ export class Fretboard {
     this.svg = svg;
     this.tabEl = tabEl;
     this.dotEls = [];
-    this.zoomed = false;
+    this.frets = MAX_FRETS;
     this._build();
+  }
+
+  // Fit the board to a song: spans 0..its highest fret (min 12).
+  setRange(maxFret) {
+    const frets = Math.min(MAX_FRETS, Math.max(MIN_FRETS, maxFret));
+    if (frets !== this.frets) {
+      this.frets = frets;
+      this._build();
+    }
   }
 
   _build() {
@@ -39,14 +47,11 @@ export class Fretboard {
     this.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 
     // Absolute fret geometry: position of each fret wire measured from
-    // the nut in fretFraction units, then mapped into the viewport.
-    const lo = this.zoomed ? ZOOM_LO : 0;
-    const absLo = fretFraction(lo);
-    const absHi = fretFraction(FRETS);
-    const span = absHi - absLo;
-    const xOf = (abs) => nutX + ((abs - absLo) / span) * (boardRight - nutX);
+    // the nut in fretFraction units, mapped across the fitted span 0..frets.
+    const absHi = fretFraction(this.frets);
+    const xOf = (abs) => nutX + (abs / absHi) * (boardRight - nutX);
     this._xOf = xOf;
-    this.geom = { nutX, boardRight, topY, botY, lo };
+    this.geom = { nutX, boardRight, topY, botY };
 
     const g = (tag, attrs) => {
       const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -55,19 +60,12 @@ export class Fretboard {
       return el;
     };
 
-    // Board background, nut only exists inside the window when lo === 0
+    // Board background and nut
     g('rect', { x: nutX, y: topY - 22, width: boardRight - nutX, height: botY - topY + 44, rx: 8, fill: '#3a2a1a' });
-    if (!this.zoomed) {
-      g('rect', { x: nutX, y: topY - 22, width: 6, height: botY - topY + 44, fill: '#d8cfc0' });
-    } else {
-      // window edge marker + starting fret number
-      g('rect', { x: nutX, y: topY - 22, width: 4, height: botY - topY + 44, fill: '#8b7355' });
-      const lbl = g('text', { x: nutX + 12, y: topY - 32, fill: '#fbbf24', 'font-size': 16, 'font-weight': 'bold' });
-      lbl.textContent = `${ZOOM_LO}fr +`;
-    }
+    g('rect', { x: nutX, y: topY - 22, width: 6, height: botY - topY + 44, fill: '#d8cfc0' });
 
-    // Fret wires within the window
-    for (let f = lo + 1; f <= FRETS; f++) {
+    // Fret wires
+    for (let f = 1; f <= this.frets; f++) {
       const x = xOf(fretFraction(f));
       g('line', { x1: x, y1: topY - 20, x2: x, y2: botY + 20, stroke: '#c9b896', 'stroke-width': f === 12 ? 3 : 2 });
     }
@@ -83,13 +81,13 @@ export class Fretboard {
 
     // Inlay markers between frets (middle of each fret space)
     for (const f of INLAY_FRETS) {
-      if (f <= lo) continue;
+      if (f > this.frets) continue;
       const x = xOf((fretFraction(f) + fretFraction(f - 1)) / 2);
       const y = (topY + botY) / 2;
       g('circle', { cx: x, cy: y, r: 7, fill: '#e8e0d0', opacity: 0.6 });
     }
-    // 12th fret double dot (skip if the window starts past it)
-    if (lo < 12) {
+    // 12th fret double dot
+    if (this.frets >= 12) {
       const x12 = xOf((fretFraction(12) + fretFraction(11)) / 2);
       g('circle', { cx: x12, cy: topY + (botY - topY) * 0.3, r: 7, fill: '#e8e0d0', opacity: 0.6 });
       g('circle', { cx: x12, cy: topY + (botY - topY) * 0.7, r: 7, fill: '#e8e0d0', opacity: 0.6 });
@@ -97,10 +95,9 @@ export class Fretboard {
   }
 
   _stringFretXY(string, fret) {
-    const { nutX, topY, botY, lo } = this.geom;
-    // Open notes do not exist in the zoom window; clamp them to the edge.
-    const abs = fret === 0 ? fretFraction(lo) : (fretFraction(fret) + fretFraction(fret - 1)) / 2;
-    const x = fret === 0 && lo === 0 ? nutX - 10 : this._xOf(abs);
+    const { nutX, topY, botY } = this.geom;
+    const abs = fret === 0 ? 0 : (fretFraction(fret) + fretFraction(fret - 1)) / 2;
+    const x = fret === 0 ? nutX - 10 : this._xOf(abs);
     const y = topY + ((string - 1) / 5) * (botY - topY);
     return { x, y };
   }
@@ -109,12 +106,6 @@ export class Fretboard {
   // inside the dot. No note names. Each dot carries a data-string attr so
   // the game can flip individual dots green as their string is heard.
   showTarget(positions) {
-    const maxFret = Math.max(...positions.map((p) => p.fret));
-    const wantZoom = maxFret >= ZOOM_THRESHOLD;
-    if (wantZoom !== this.zoomed) {
-      this.zoomed = wantZoom;
-      this._build();
-    }
     this.clearTarget();
     this.dotEls = [];
 

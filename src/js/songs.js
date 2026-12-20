@@ -142,6 +142,12 @@ export function getSong(id) {
   return SONGS.find((s) => s.id === id) || SONGS[0];
 }
 
+// Highest fret a song touches; the fretboard fits itself to this once
+// at load (owner ruling: one static board per song, no mid-song zoom).
+export function songMaxFret(song) {
+  return Math.max(...song.steps.flatMap((s) => s.positions.map((p) => p.fret)));
+}
+
 // Validate a song entry. Throws with a plain message; run in tests so bad
 // content never ships.
 export function validateSong(song) {

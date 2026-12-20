@@ -42,9 +42,10 @@ scoring, and unlocks end to end.
   multipliers, tempo multipliers, and timing bonuses. Finish a song to
   unlock the next speed tier; accuracy earns up to three stars (95%+ for
   gold). Best scores and unlocks live in your browser's local storage.
-- **Smart fretboard:** full 0-17 fret view that automatically zooms to a
-  magnified frets 7-17 window whenever a phrase climbs past the 9th fret,
-  so high-position notes stay readable. Songs can use the whole neck.
+- **Smart fretboard:** one static board per song, fitted at load. A song
+  that stays in open position gets the compact 0-12 board; a song that
+  climbs shows the full board out to its highest fret (up to 17) the
+  whole time. No zooming, no jumping, the whole neck is always visible.
 - **The thrill:** every string you hit pops sparks off its dot, every
   completed shape flashes the stage, your combo warms the whole screen
   (and turns the streak counter orange, then red), milestones shout
