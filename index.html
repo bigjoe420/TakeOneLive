@@ -36,6 +36,13 @@
       <label for="tempo-slider">Speed <span id="tempo-value" class="mono">60%</span></label>
       <input type="range" id="tempo-slider" min="40" max="100" step="20" value="60">
     </div>
+    <div class="control">
+      <label for="tone-select">Tone</label>
+      <select id="tone-select">
+        <option value="overdriven_guitar" selected>Overdriven electric</option>
+        <option value="guitar">Acoustic steel</option>
+      </select>
+    </div>
     <div class="control buttons">
       <button id="start-btn" class="primary">Start</button>
       <button id="stop-btn" disabled>Stop</button>
@@ -71,6 +78,6 @@
     <p class="build-line">Build: <span id="build-stamp">unknown</span> — if this looks old after an update, hard-reload with Ctrl+Shift+R.</p>
   </footer>
 
-  <script type="module" src="src/js/main.js?v=2026-12-20-008"></script>
+  <script type="module" src="src/js/main.js?v=2026-12-20-009"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@ import { SoundEngine } from './sound.js';
 // Bump on every change. Shown in the footer so "still the same" is
 // instantly diagnosable: if the stamp is old, the browser served
 // cached modules and needs a hard reload.
-export const BUILD = '2026-12-20-008';
+export const BUILD = '2026-12-20-009';
 
 const $ = (id) => document.getElementById(id);
 
@@ -21,7 +21,7 @@ const els = {
   song: $('song-select'), device: $('device-select'), gate: $('gate-slider'),
   gateVal: $('gate-value'), mode: $('mode-select'), tempo: $('tempo-slider'),
   tempoVal: $('tempo-value'), start: $('start-btn'), stop: $('stop-btn'),
-  simulate: $('simulate-check'), status: $('status-line'),
+  simulate: $('simulate-check'), status: $('status-line'), tone: $('tone-select'),
   score: $('score-value'), streak: $('streak-value'), acc: $('accuracy-value'),
   progress: $('progress-value'), best: $('best-value'),
   liveFreq: $('live-freq'), liveNote: $('live-note'),
@@ -220,6 +220,10 @@ function wireEvents() {
     audio.setNoiseGate(Number(els.gate.value));
   });
   els.device.addEventListener('click', populateDevices); // refresh list on open
+  els.tone.addEventListener('change', () => {
+    sound.setInstrument(els.tone.value);
+    setStatus(`Tone: ${els.tone.options[els.tone.selectedIndex].text}. Applies to the next notes.`);
+  });
   window.addEventListener('beforeunload', () => audio.stop());
 }
 

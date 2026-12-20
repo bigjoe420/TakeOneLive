@@ -1,0 +1,6 @@
+Samples: acoustic_guitar_steel, one MP3 per note.
+Generated from FluidR3_GM.sf2 (c) Frank Wen / Werner Schweer.
+SoundFont released under Creative Commons Attribution 3.0
+(https://creativecommons.org/licenses/by/3.0/us/).
+Distributed via midi-js-soundfonts by Benjamin Gleitzman.
+Attribution: "Guitar samples from FluidR3_GM (CC BY 3.0) via midi-js-soundfonts".

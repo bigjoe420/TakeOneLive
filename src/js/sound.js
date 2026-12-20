@@ -15,8 +15,15 @@ const PLUCK_DURATION_S = 1.8;
 export class SoundEngine {
   constructor() {
     this.ctx = null;
-    this._samples = new Map(); // midiNumber -> AudioBuffer (once decoded)
-    this._loading = new Set(); // midis currently being fetched
+    this.instrument = 'overdriven_guitar'; // folder under assets/samples/
+    this._samples = new Map(); // instrument:midi -> AudioBuffer
+    this._loading = new Set();
+  }
+
+  // Switch the sample set. Cached buffers of other instruments are kept.
+  setInstrument(name) {
+    if (name === this.instrument) return;
+    this.instrument = name;
   }
 
   // Call from a user gesture (Start button) so autoplay policy is satisfied.
@@ -56,19 +63,21 @@ export class SoundEngine {
   // Fetch + decode a note's MP3. Fire-and-forget: pluck() keeps using the
   // synth until the sample is ready, so gameplay never blocks on the network.
   _loadSample(midi) {
-    if (this._samples.has(midi) || this._loading.has(midi) || !this.ctx) return;
-    this._loading.add(midi);
-    fetch(`assets/samples/guitar/${midi}.mp3`)
+    const key = this.instrument + ':' + midi;
+    if (this._samples.has(key) || this._loading.has(key) || !this.ctx) return;
+    this._loading.add(key);
+    fetch(`assets/samples/${this.instrument}/${midi}.mp3`)
       .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
       .then((ab) => this.ctx.decodeAudioData(ab))
-      .then((buf) => { this._samples.set(midi, buf); this._loading.delete(midi); })
-      .catch(() => this._loading.delete(midi));
+      .then((buf) => { this._samples.set(key, buf); this._loading.delete(key); })
+      .catch(() => this._loading.delete(key));
   }
 
   _pluckSample(freq, delayMs, velocity, releaseTauS) {
     if (!this.ensure()) return;
     const midi = SoundEngine.freqToMidi(freq);
-    const buf = this._samples.get(midi);
+    const key = this.instrument + ':' + midi;
+    const buf = this._samples.get(key);
     if (!buf) {
       this._loadSample(midi);
       this._pluckInner(freq, delayMs, velocity, 0.6); // synth fallback
