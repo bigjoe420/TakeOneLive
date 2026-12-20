@@ -45,6 +45,26 @@ scoring, and unlocks end to end.
 - **Smart fretboard:** full 0-17 fret view that automatically zooms to a
   magnified frets 7-17 window whenever a phrase climbs past the 9th fret,
   so high-position notes stay readable. Songs can use the whole neck.
+- **The thrill:** every string you hit pops sparks off its dot, every
+  completed shape flashes the stage, your combo warms the whole screen
+  (and turns the streak counter orange, then red), milestones shout
+  banners, and a finished song gets the full celebration.
+
+## Song library and progression
+
+The library climbs a difficulty ladder, and the song order is the
+progression:
+
+| Level | Skill | Songs |
+|-------|-------|-------|
+| 1 | Single picked notes | Hot Cross Buns, Mary Had a Little Lamb, Ode to Joy, A Minor Pentatonic Drill |
+| 2 | Double-stops and power chords | Jingle Bell Rock Riff, Smoke on the Water |
+| 3 | Full chords | (next) |
+| 4 | Chord progressions | (next) |
+
+Every song is checked by the test suite so the written shapes match real
+neck geometry, and every level is play-tested before it counts as
+shipped. Songs are data: adding one is an entry in `src/js/songs.js`.
 - **Input:** a device dropdown lists every microphone and USB audio
   interface the browser can see, plus a noise-gate slider to reject
   room hum and fret buzz.

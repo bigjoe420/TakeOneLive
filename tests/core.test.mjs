@@ -82,5 +82,19 @@ check('JBR ends on the pinky e17',
   jbr.steps.at(-1).positions.length === 1 &&
   jbr.steps.at(-1).positions[0].fret === 17);
 
+// --- library: ladder ordering, starter set, level 2 power chords ---
+check('library has 6 songs', SONGS.length === 6);
+check('library ordered by level then bpm',
+  SONGS.every((s, i) => i === 0 || s.level > SONGS[i - 1].level ||
+    (s.level === SONGS[i - 1].level && s.bpm >= SONGS[i - 1].bpm)));
+check('starter songs are single notes',
+  SONGS.filter((s) => s.level === 1).every((s) =>
+    s.steps.every((st) => st.positions.length === 1)));
+const smoke = SONGS.find((s) => s.id === 'smoke-on-the-water');
+check('Smoke opener is the G5 power chord',
+  smoke.steps[0].positions.length === 2 &&
+  smoke.steps[0].positions.some((p) => p.string === 6 && p.fret === 3) &&
+  smoke.steps[0].positions.some((p) => p.string === 5 && p.fret === 5));
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -150,6 +150,18 @@ export class Fretboard {
     }
   }
 
+  // Screen coordinates of the current shape's dots, for the FX layer.
+  dotCenters(string = null) {
+    const pts = [];
+    for (const el of this.dotEls || []) {
+      if (el.tagName !== 'circle') continue;
+      if (string !== null && el.dataset.string !== String(string)) continue;
+      const r = el.getBoundingClientRect();
+      pts.push({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    }
+    return pts;
+  }
+
   // All dots green + pop animation, called when the shape completes.
   flashHit() {
     for (const el of this.dotEls || []) {

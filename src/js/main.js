@@ -7,6 +7,7 @@ import { Game } from './game.js';
 import { SONGS, getSong, validateSong } from './songs.js';
 import { Simulator } from './simulate.js';
 import { freqToNote } from './notes.js';
+import { burstAtPoints, stageFlash, setStreakHeat, comboBanner, completeBanner } from './fx.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -28,10 +29,19 @@ const game = new Game({
     fretboard.renderTab(game.song, index);
   },
   onShapeUpdate: (shape) => {
-    for (const p of shape) if (p.hit) fretboard.markStringHit(p.string);
+    for (const p of shape) {
+      if (p.hit) {
+        fretboard.markStringHit(p.string);
+        burstAtPoints(fretboard.dotCenters(p.string), 6); // small per-string pop
+      }
+    }
   },
   onAdvance: () => {
     fretboard.flashHit();
+    burstAtPoints(fretboard.dotCenters());
+    stageFlash();
+    setStreakHeat(game.streak);
+    comboBanner(game.streak);
     setStatus('Good. Next shape.', 'ok');
   },
   onScore: (s) => renderScore(s),
@@ -69,6 +79,8 @@ function onGameState(state) {
     const b = game.scoreboard();
     const stars = game.lastResult ? '★'.repeat(game.lastResult.stars) || 'no stars' : '';
     setStatus(`Song complete. ${b.hits} hits, ${b.misses} misses, best streak ${b.bestStreak}. ${stars}. Press Start to run it again.`, 'ok');
+    completeBanner(game.lastResult?.stars || 0);
+    setStreakHeat(0);
     renderBest();
   }
 }
@@ -132,6 +144,7 @@ function stopGame() {
   game.stop();
   audio.stop();
   fretboard.clearTarget();
+  setStreakHeat(0);
   setStatus('Stopped.');
 }
 
