@@ -1,9 +1,13 @@
-// Sound output for Simulate mode: a small synth pluck so the demo is
-// heard, not just seen. Triangle oscillator + fast exponential decay,
+// Sound output for Simulate mode: Karplus-Strong plucked-string synthesis,
+// so the demo sounds like a picked guitar, not a synth beep. A noise burst
+// circulates in a tuned feedback loop with a damping lowpass; the string
+// length sets the pitch and the feedback decay sets the note length.
 // Web Audio only, no audio files.
 //
 // Real-play mode stays silent by design: a target preview through
 // speakers would leak into the microphone and trigger false hits.
+
+const PLUCK_DURATION_S = 1.8;
 
 export class SoundEngine {
   constructor() {
@@ -21,36 +25,50 @@ export class SoundEngine {
     return true;
   }
 
-  // One plucked note. dur in seconds, quiet velocity: this is a hint,
-  // not a concert.
-  pluck(freq, delayMs = 0, dur = 0.45, velocity = 0.18) {
+  // One plucked note. Renders the K-S string into a buffer per pluck;
+  // velocity 0..1 scales loudness.
+  pluck(freq, delayMs = 0, velocity = 0.5) {
     if (!this.ensure()) return;
-    const t0 = this.ctx.currentTime + delayMs / 1000;
+    const sr = this.ctx.sampleRate;
+    const nSamples = Math.floor(sr * PLUCK_DURATION_S);
+    const period = Math.max(2, Math.round(sr / freq));
 
-    const osc = this.ctx.createOscillator();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, t0);
+    const buffer = this.ctx.createBuffer(1, nSamples, sr);
+    const out = buffer.getChannelData(0);
 
-    const osc2 = this.ctx.createOscillator();
-    osc2.type = 'sine';
-    osc2.frequency.setValueAtTime(freq * 2, t0); // octave shimmer
+    // Ring buffer seeded with noise: the initial pluck displacement.
+    const ring = new Float32Array(period);
+    for (let i = 0; i < period; i++) ring[i] = Math.random() * 2 - 1;
+
+    // Karplus-Strong: averaged feedback = damping lowpass, so high
+    // harmonics die faster, exactly like a real string.
+    let idx = 0, prev = 0;
+    const damping = 0.996;
+    for (let i = 0; i < nSamples; i++) {
+      const cur = ring[idx];
+      ring[idx] = 0.5 * (cur + prev) * damping;
+      prev = cur;
+      out[i] = cur;
+    }
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+
+    // Gentle lowpass takes the digital edge off; a short attack avoids
+    // a click at the start of the burst.
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = Math.min(6000, freq * 8);
 
     const gain = this.ctx.createGain();
+    const t0 = this.ctx.currentTime + delayMs / 1000;
+    const peak = Math.min(0.8, 0.15 + velocity * 0.45);
     gain.gain.setValueAtTime(0, t0);
-    gain.gain.linearRampToValueAtTime(velocity, t0 + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    gain.gain.linearRampToValueAtTime(peak, t0 + 0.005);
 
-    const gain2 = this.ctx.createGain();
-    gain2.gain.setValueAtTime(0, t0);
-    gain2.gain.linearRampToValueAtTime(velocity * 0.3, t0 + 0.008);
-    gain2.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.6);
-
-    osc.connect(gain);
-    osc2.connect(gain2);
+    src.connect(filter);
+    filter.connect(gain);
     gain.connect(this.ctx.destination);
-    gain2.connect(this.ctx.destination);
-
-    osc.start(t0); osc.stop(t0 + dur + 0.05);
-    osc2.start(t0); osc2.stop(t0 + dur + 0.05);
+    src.start(t0);
   }
 }
