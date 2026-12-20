@@ -26,6 +26,7 @@ export class AudioInput {
     this.onPitch = null; // (detection|null) => void, called per frame
     this.onError = null; // (message) => void
     this._timer = null;
+    this.muteUntil = 0; // timestamp (ms): while performance.now() is below this, mic input is ignored
   }
 
   static async listDevices() {
@@ -67,6 +68,10 @@ export class AudioInput {
 
   _processFrame() {
     if (!this._running || !this.analyser) return;
+    if (performance.now() < this.muteUntil) {
+      this.onPitch?.(null); // speaker echo after a reward pluck must not false-trigger
+      return;
+    }
     this.analyser.getByteTimeDomainData(this._bytes);
     const frame = bytesToFloat(this._bytes);
 

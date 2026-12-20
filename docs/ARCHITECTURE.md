@@ -139,8 +139,13 @@ seed songs' expected shapes, so bad content cannot ship.
 - Backing tracks and metronome audio, and any PITCHED target-preview in
   real-play mode: pitched speaker audio feeds back into the microphone
   and causes false hits (a repeated shape would hear its own preview and
-  auto-complete). What real play DOES get is unpitched percussion
-  (src/js/sound.js): a tick per string hit, a smash per shape. MPM returns
-  null on noise, so percussion can never false-trigger a note. Simulate
-  mode plucks each note through Karplus-Strong synthesis; safe because
-  the mic is off.
+  auto-complete). Pitched audio IS allowed in real play when it cannot
+  be mistaken for the next target: on shape completion the app plucks
+  the just-completed notes as a short reward (main.js onAdvance), and the
+  mic is then muted for ~500 ms via AudioInput.muteUntil so the speaker
+  echo cannot answer the following shape. Reward plucks use a fast decay
+  (decayTauS, src/js/sound.js) so their echo dies before un-mute.
+  Percussion (a tick per string hit, a smash per shape) still plays on
+  top; MPM returns null on noise, so it can never false-trigger a note.
+  Simulate mode plucks each note through Karplus-Strong synthesis; safe
+  because the mic is off.

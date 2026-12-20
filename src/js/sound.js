@@ -74,7 +74,7 @@ export class SoundEngine {
     src.start();
   }
 
-  _pluckInner(freq, delayMs = 0, velocity = 0.5) {
+  _pluckInner(freq, delayMs = 0, velocity = 0.5, decayTauS = 0.22) {
     if (!this.ensure()) return;
     const sr = this.ctx.sampleRate;
     const nSamples = Math.floor(sr * PLUCK_DURATION_S);
@@ -88,14 +88,17 @@ export class SoundEngine {
     for (let i = 0; i < period; i++) ring[i] = Math.random() * 2 - 1;
 
     // Karplus-Strong: averaged feedback = damping lowpass, so high
-    // harmonics die faster, exactly like a real string.
+    // harmonics die faster, exactly like a real string. The exponential
+    // envelope keeps reward plucks short so their speaker echo is gone
+    // well before the detector un-mutes (feedback safety).
     let idx = 0, prev = 0;
     const damping = 0.996;
+    const decaySamples = decayTauS * sr;
     for (let i = 0; i < nSamples; i++) {
       const cur = ring[idx];
       ring[idx] = 0.5 * (cur + prev) * damping;
       prev = cur;
-      out[i] = cur;
+      out[i] = cur * Math.exp(-i / decaySamples);
     }
 
     const src = this.ctx.createBufferSource();
